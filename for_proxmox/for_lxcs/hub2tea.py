@@ -103,7 +103,19 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
         yeni = parca._replace(netloc=f"{parca.username}:{GH_TOKEN}@{parca.hostname}").geturl()
         # Kabın içinden git kullanıcısıyla yazılır; konaktan yazmak dosya sahibini root yapar.
         subprocess.run(
-            ["docker", "exec", "-u", "git", GT_KAP, "git", "-C", f"/data/git/repositories/{sahip.lower()}/{ad.lower()}.git", "config", "remote.origin.url", yeni],
+            [
+                "docker",
+                "exec",
+                "-u",
+                "git",
+                GT_KAP,
+                "git",
+                "-C",
+                f"/data/git/repositories/{sahip.lower()}/{ad.lower()}.git",
+                "config",
+                "remote.origin.url",
+                yeni
+            ],
             check = True, capture_output=True,
         )
     return True

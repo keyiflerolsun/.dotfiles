@@ -7,9 +7,9 @@ from cloudscraper import CloudScraper
 from pathlib      import Path
 import subprocess
 
-md_iid              = "3.0"
-md_version          = "1.0"
-md_name             = "RecTV"
+md_iid     = "3.0"
+md_version = "1.0"
+md_name    = "RecTV"
 md_description      = "RecTv APK, Türkiye’deki en popüler Çevrimiçi Medya Akış platformlarından biridir. Filmlerin, Canlı Sporların, Web Dizilerinin ve çok daha fazlasının keyfini ücretsiz çıkarın."
 md_license          = "GPLv3+"
 md_url              = "https://github.com/keyiflerolsun/keyiflerolsun"
