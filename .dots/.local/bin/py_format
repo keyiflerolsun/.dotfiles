@@ -546,8 +546,7 @@ def align_kwargs(lines):
     new_lines.extend(flush_block(block))
     # Değeri sonraki satırlara süren kwarg'ın (`description="a "` altında `"b"`) devam satırı değerle kayar
     value = re.compile(r"^\s*\w+\s*=\s*")
-    delta = [len(value.match(new).group()) - len(value.match(old).group()) if new != old and value.match(old) else 0
-             for old, new in zip(lines, new_lines)]
+    delta = [len(value.match(new).group()) - len(value.match(old).group()) if new != old and value.match(old) else 0 for old, new in zip(lines, new_lines)]
     return carry(lines, new_lines, delta, depths, in_str)
 
 
@@ -584,8 +583,8 @@ def explode_visual_brackets(lines):
             elif tok.string in "([{":
                 stack.append(i)
             elif tok.string in ")]}" and stack:
-                start = stack.pop()
-                row   = code[start].start[0]
+                start  = stack.pop()
+                row    = code[start].start[0]
                 # Görsel bölünmüş parantez ya da sınırı aşan tek satırdaki parantez
                 visual = tok.start[0] > row and start + 1 < i and code[start + 1].start[0] == row
                 if visual or (tok.start[0] == row and len(lines[row - 1].rstrip()) > LIMIT):
@@ -625,8 +624,8 @@ def explode_visual_brackets(lines):
             # Tek satırda son virgül gereksizdir; tek öğeli demetin `(a,)` virgülü demeti kurar, kalır
             close_at = len(joined or "") - len(tail) - 1
             if joined and code[end - 1].string == "," and not (brace.string == "(" and len(items) == 1):
-                head     = joined[:close_at].rstrip()
-                joined   = head[:-1] + joined[close_at:]
+                head   = joined[:close_at].rstrip()
+                joined = head[:-1] + joined[close_at:]
             if joined and len(joined) <= LIMIT:
                 edits.append((row, last, [joined + "\n"]))
                 taken = last
@@ -1013,7 +1012,41 @@ def _pyflakes_batch(file_paths):
             if ln.startswith(prefix):
                 by_file[fp].append(ln[len(prefix):].strip())
                 break
-    return by_file
+    return {fp : _without_fixture_shadows(fp, msgs) for fp, msgs in by_file.items()}
+
+
+def _without_fixture_shadows(file_path, msgs):
+    """pytest deseni: başka modülden import edilen fikstür, test ya da fikstür fonksiyonunun parametresiyle istenir; pyflakes bunu
+    "redefinition of unused" sayar. Yalnız test modülünde (test_*.py, conftest.py) ve uyarının konumu tam o adlı parametreyse düşer;
+    öteki yeniden tanımlar (aynı adla ikinci def, atama) kalır ve `--check`'i düşürür."""
+    name = os.path.basename(file_path)
+    if not (name.startswith("test_") or name == "conftest.py") or not any("redefinition of unused" in m for m in msgs):
+        return msgs
+    try:
+        tree = ast.parse(open(file_path, encoding="utf-8").read())
+    except (SyntaxError, OSError, UnicodeDecodeError):
+        return msgs
+    params = {
+        (arg.lineno, arg.col_offset + 1, arg.arg)
+            for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                for arg in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
+    }
+    kept   = []
+    for msg in msgs:
+        m = re.match(r"^(\d+):(\d+):\s*redefinition of unused '(\w+)'", msg)
+        if not (m and (int(m.group(1)), int(m.group(2)), m.group(3)) in params):
+            kept.append(msg)
+    return kept
+
+
+# Yerleşik sözdizimi ya da collections.abc karşılığı olan typing adları; Literal, Annotated, Any, TypeVar, Protocol gibi karşılığı
+# olmayanlar uyarı değildir.
+TYPING_ALIASES = {
+    "Optional", "Union", "List", "Dict", "Tuple", "Set", "FrozenSet", "Type", "Text", "Deque", "DefaultDict", "OrderedDict", "Counter",
+    "ChainMap", "Callable", "Iterable", "Iterator", "Generator", "AsyncIterable", "AsyncIterator", "AsyncGenerator", "Awaitable",
+    "Coroutine", "Mapping", "MutableMapping", "Sequence", "MutableSequence", "AbstractSet", "MutableSet", "Collection", "Container",
+    "Hashable", "Sized", "Reversible",
+}
 
 
 def lint_warnings(file_path, lines, unused, pyflakes_msgs=None):
@@ -1044,7 +1077,11 @@ def lint_warnings(file_path, lines, unused, pyflakes_msgs=None):
             in_def = 0
 
         if re.match(r"^from\s+typing\s+import\b", stripped):
-            typing_lnos.append(no)
+            names = stripped.split("import", 1)[1]
+            if "(" in names:
+                names += "".join(lines[k + 1:k + 1 + next((i for i, rest in enumerate(lines[k + 1:]) if ")" in rest), 0) + 1])
+            if set(re.findall(r"\w+", names.split("#")[0])) & TYPING_ALIASES:
+                typing_lnos.append(no)
         if in_def and re.match(r"^(import|from)\s+\S", stripped):
             m = re.search(r"noqa:\s*lazy\b(.*)$", line)
             # `# noqa: lazy` tek başına yetmez — ardında en az birkaç harflik gerekçe şart
@@ -1066,7 +1103,7 @@ def lint_warnings(file_path, lines, unused, pyflakes_msgs=None):
     if lazy_lnos:
         print(f"      fonksiyon içi (lazy) import → dosya başına taşı; kasıtlıysa satıra `# noqa: lazy — <neden>` ekle (gerekçe zorunlu) → satır {', '.join(map(str, lazy_lnos))}")
     if typing_lnos:
-        print(f"      `from typing import` → modern sözdizimi (str | None, list[dict]) → satır {', '.join(map(str, typing_lnos))}")
+        print(f"      `from typing import` eski takma ad → modern sözdizimi (str | None, list[dict], collections.abc) → satır {', '.join(map(str, typing_lnos))}")
     if pyflakes_msgs:
         by_text = {}
         for msg in pyflakes_msgs:
@@ -1163,10 +1200,10 @@ def processed_file(file_path, check):
 
 
 def check_failures(file_path, unused, pyflakes_msgs):
-    """`--check` hataları: kullanılmayan import (barrel __init__.py ve işaretli satır hariç) ve pyflakes uyarısı; pytest fikstür
-    deseninin "redefinition of unused" uyarısı hata sayılmaz. Her hatayı basar, sayısını döner."""
+    """`--check` hataları: kullanılmayan import (barrel __init__.py ve işaretli satır hariç) ve pyflakes uyarısı (pytest fikstür
+    deseni `_without_fixture_shadows`'ta düşmüştür). Her hatayı basar, sayısını döner."""
     found  = [f"{file_path}:{no}: '{name}' imported but unused" for no, name in unused]
-    found += [f"{file_path}:{msg}" for msg in pyflakes_msgs or [] if "redefinition of unused" not in msg]
+    found += [f"{file_path}:{msg}" for msg in pyflakes_msgs or []]
     for line in found:
         print(line)
     return len(found)
@@ -1214,8 +1251,8 @@ def process_path(path, check=False):
 
     with ThreadPoolExecutor(1) as flakes, ProcessPoolExecutor() as pool:
         # pyflakes biçimlemeden önce koşar: --check'te dosya değişmez; biçimlemede yalnız boşluk değişir, satır numarası kayabilir
-        pending  = flakes.submit(_pyflakes_batch, files) if check else None
-        contents = dict(zip(files, pool.map(processed_file, files, [check] * len(files), chunksize=16)))
+        pending    = flakes.submit(_pyflakes_batch, files) if check else None
+        contents   = dict(zip(files, pool.map(processed_file, files, [check] * len(files), chunksize=16)))
         pf_results = pending.result() if check else _pyflakes_batch(files)
     if check and pf_results is None:
         print("pyflakes koşmadı (uvx yok): denetim eksik")
