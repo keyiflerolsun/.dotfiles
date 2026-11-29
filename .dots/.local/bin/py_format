@@ -2,6 +2,7 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
 import os, re, ast, argparse, subprocess, io, tokenize
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 # f-string (3.12+) ve t-string (3.14+) tek STRING token'ı değil, START…END arası parçalı gelir
 STRING_STARTS = {getattr(tokenize, ad) for ad in ("FSTRING_START", "TSTRING_START") if hasattr(tokenize, ad)}
@@ -56,6 +57,12 @@ def line_context(lines):
             if (line.count('"""') + line.count("'''")) % 2:
                 inside = not inside
     return depths, in_string
+
+
+def hanging(lines, depths, k):
+    """`k` satırını içine alan en içteki parantez kendi satırının sonunda mı açıldı (asılı girinti)? Değilse satır görsel
+    girintili devam satırıdır: argümanlar parantezin açıldığı satırda başlamış, bu satır onların hizasındadır."""
+    return code_of(lines[opener_of(depths, k)]).endswith(("(", "[", "{"))
 
 
 def _find_comment_start(line):
@@ -373,7 +380,9 @@ def align_assignments_and_types(lines):
                 elif has_type and not d["t_hint"]:
                     pass
 
-            if d["column"] is not None:
+            # Asılı girintili atamanın (`x = f(` ile biten) devam satırları kendi girintisindedir, hizayla kaymaz; görsel girintili
+            # devam satırı (parantezin hizasında) değerle birlikte kayar. Kayınca kapanış parantezi bile girintiden çıkıyordu.
+            if d["column"] is not None and not (d["val"] or "").endswith(("(", "[", "{")):
                 shifts[index] = (row.rfind(d["val"]) if d["val"] else row.rfind(d["t_hint"])) - d["column"]
             if d["comment"]:
                 row = row.rstrip() + "  " + d["comment"].strip()
@@ -390,7 +399,9 @@ def align_assignments_and_types(lines):
 
         segments, segment = [], []
         for ln in current_block:
-            if segment and isinstance(segment[-1], tuple) and not isinstance(ln, tuple):
+            # Her atama (devam satırları ve önündeki yorumla) ayrı parça: yalnız devam satırından sonra bölünen tek parçalı blok
+            # sınır denetimine hiç girmiyordu, hiza satırı 160'ın dışına itiyordu
+            if segment and not isinstance(ln, tuple) and not (isinstance(segment[-1], str) and segment[-1].strip().startswith("#")):
                 segments.append(segment)
                 segment = []
             segment.append(ln)
@@ -426,7 +437,8 @@ def align_assignments_and_types(lines):
         is_assign = (
             not inside_string
             and current_paren_level == 0
-            and ("=" in line or ":" in line)
+            # Yorumdaki `:` (`import os  # py_format: yan-etki — …`) satırı atama yapıp bloğu bozuyordu
+            and ("=" in code_of(line) or ":" in code_of(line))
             and not stripped.startswith("#")
             and not any(
                 stripped.startswith(x)
@@ -510,7 +522,9 @@ def align_kwargs(lines):
     depths, in_str = line_context(lines)
     for k, line in enumerate(lines):
         stripped  = line.strip()
-        in_parens = depths[k] > 0
+        # Görsel girintide (`f(a, b=1,` ardından parantez hizasında `c=2)`) çağrı satır başına bir kwarg'a bölünmemiştir:
+        # devam satırındaki `c=2` hizalanırsa aynı çağrıda iki yazım olur
+        in_parens = depths[k] > 0 and hanging(lines, depths, k)
 
         # Argümanların arasındaki yorum satırı grubu bölmez
         if block and in_parens and not in_str[k] and stripped.startswith("#"):
@@ -530,77 +544,204 @@ def align_kwargs(lines):
             new_lines.append(line)
 
     new_lines.extend(flush_block(block))
-    return new_lines
+    # Değeri sonraki satırlara süren kwarg'ın (`description="a "` altında `"b"`) devam satırı değerle kayar
+    value = re.compile(r"^\s*\w+\s*=\s*")
+    delta = [len(value.match(new).group()) - len(value.match(old).group()) if new != old and value.match(old) else 0
+             for old, new in zip(lines, new_lines)]
+    return carry(lines, new_lines, delta, depths, in_str)
+
+
+def opener_of(depths, k):
+    """`k` satırını içine alan en içteki parantezin açıldığı satır."""
+    return max(j for j in range(k) if depths[j] < depths[k])
+
+
+def explode_visual_brackets(lines):
+    """Görsel girintiyle bölünmüş parantezi (`f(a, b=1,` altında parantez hizasında `c=2)`; çağrı, parametre, liste, sözlük)
+    satır sınırına sığıyorsa tek satıra birleştirir, sığmıyorsa asılı girintiye açar; sınırı aşan tek satırın dış parantezi de
+    açılır: her öğe kendi satırında, sahibinin girintisi +4, kapanış sahibin girintisinde. İç içe yapı dıştan içe,
+    değişiklik kalmayana dek tur tur açılır; çok satırlı öğenin devam satırları öğeyle birlikte kayar. İçinde yorum ya da çok
+    satırlı (üç tırnaklı) metin olan, tek öğeli ya da kapanışından sonra virgül, parantez, `:` ve dönüş tipi dışında kod kalan
+    parantez olduğu gibi kalır."""
+    for _ in range(64):
+        source = "".join(lines)
+        try:
+            tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+        except (tokenize.TokenError, SyntaxError):
+            return lines
+        skip   = (tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER, tokenize.COMMENT)
+        code   = [t for t in tokens if t.type not in skip]
+        noted  = {t.start[0] for t in tokens if t.type == tokenize.COMMENT}
+        noted |= {r for t in tokens if t.start[0] != t.end[0] and t.type != tokenize.NEWLINE for r in range(t.start[0], t.end[0] + 1)}
+        spans, stack, fdepth = [], [], 0
+        for i, tok in enumerate(code):
+            if tok.type in STRING_STARTS:
+                fdepth += 1
+            elif tok.type in STRING_ENDS:
+                fdepth -= 1
+            elif fdepth or tok.type != tokenize.OP:
+                continue
+            elif tok.string in "([{":
+                stack.append(i)
+            elif tok.string in ")]}" and stack:
+                start = stack.pop()
+                row   = code[start].start[0]
+                # Görsel bölünmüş parantez ya da sınırı aşan tek satırdaki parantez
+                visual = tok.start[0] > row and start + 1 < i and code[start + 1].start[0] == row
+                if visual or (tok.start[0] == row and len(lines[row - 1].rstrip()) > LIMIT):
+                    spans.append((start, i))
+
+        depths, _    = line_context(lines)
+        edits, taken = [], 0
+        for start, end in sorted(spans, key=lambda span: code[span[0]].start):
+            brace, close = code[start], code[end]
+            row, last    = brace.start[0], close.start[0]
+            if row <= taken or any(r in noted for r in range(row, last + 1)):
+                continue
+            # İçinde asılı yazılmış yapı (`append(Result(` altında satır başına kwarg) yazarın bölmesidir: birleşirse hiza
+            # boşlukları ve son virgül tek satıra taşınıyordu, açılırsa asılı girinti kayıyordu; yerinde kalır
+            if any(depths[r - 1] > 0 and hanging(lines, depths, r - 1) for r in range(row + 1, last + 1)):
+                continue
+            tail = lines[last - 1][close.end[1]:].rstrip()
+            if not re.fullmatch(r"[,)\]}]*(?:\s*->\s*.+)?:?", tail):
+                continue
+            items, depth, first = [], 0, start + 1
+            for i in range(start + 1, end + 1):
+                tok = code[i]
+                if i < end and tok.type == tokenize.OP and tok.string in "([{":
+                    depth += 1
+                elif i < end and tok.type == tokenize.OP and tok.string in ")]}":
+                    depth -= 1
+                if i == end or (depth == 0 and tok.type == tokenize.OP and tok.string == ","):
+                    if first < i:
+                        items.append((code[first], code[i - 1]))
+                    first = i + 1
+            joined = one_line(lines, code, start, end) if last > row else None
+            if last == row and len(items) < 2:
+                continue
+            # Bitişik metin birleştirmesi uzun metni satırlara bölmek içindir: açmak satır ekler, yerinde kalır
+            if joined is None and last > row:
+                continue
+            # Tek satırda son virgül gereksizdir; tek öğeli demetin `(a,)` virgülü demeti kurar, kalır
+            close_at = len(joined or "") - len(tail) - 1
+            if joined and code[end - 1].string == "," and not (brace.string == "(" and len(items) == 1):
+                head     = joined[:close_at].rstrip()
+                joined   = head[:-1] + joined[close_at:]
+            if joined and len(joined) <= LIMIT:
+                edits.append((row, last, [joined + "\n"]))
+                taken = last
+                continue
+            if len(items) < 2:
+                continue
+            indent  = re.match(r"\s*", lines[row - 1]).group()
+            column  = len(indent) + 4
+            trailer = code[end - 1].string == ","
+            body    = []
+            for n, (a, b) in enumerate(items):
+                comma = "," if n < len(items) - 1 or trailer else ""
+                if a.start[0] == b.end[0]:
+                    body.append(" " * column + lines[a.start[0] - 1][a.start[1]:b.end[1]] + comma + "\n")
+                    continue
+                shift = column - a.start[1]
+                body.append(" " * column + lines[a.start[0] - 1][a.start[1]:].rstrip() + "\n")
+                for r in range(a.start[0] + 1, b.end[0] + 1):
+                    text = lines[r - 1][:b.end[1]] if r == b.end[0] else lines[r - 1].rstrip()
+                    lead = len(text) - len(text.lstrip(" "))
+                    body.append((" " * shift + text if shift >= 0 else text[min(-shift, lead):]) + (comma if r == b.end[0] else "") + "\n")
+            edits.append((row, last, [lines[row - 1][:brace.end[1]] + "\n", *body, indent + close.string + tail + "\n"]))
+            taken = last
+        if not edits:
+            return lines
+        for row, last, new in reversed(edits):
+            lines[row - 1 : last] = new
+    return lines
+
+
+def one_line(lines, code, start, end):
+    """`code[start]` ile `code[end]` arasındaki parantez tek satıra birleşince satırın tamamı: token'lar arası boşluk tek boşluğa
+    iner (hiza boşluğu tek satırda anlamsızdır; f-string içi olduğu gibi kalır). Satırlar arası bitişik metin birleştirmesi
+    (`"a "` altında `"b"`) varsa None: tek satırda `"a " "b"` okunmaz."""
+    texts = (tokenize.STRING, *STRING_STARTS)
+    if any(b.type in texts and a.type in (tokenize.STRING, *STRING_ENDS) and b.start[0] > a.end[0] for a, b in zip(code[start:end], code[start + 1 : end])):
+        return None
+    row, last = code[start].start[0], code[end].start[0]
+    joined    = lines[row - 1][: code[start].end[1]]
+    fdepth    = 0
+    for a, b in zip(code[start:end], code[start + 1 : end + 1]):
+        fdepth += (a.type in STRING_STARTS) - (a.type in STRING_ENDS)
+        if b.start[0] > a.end[0]:
+            gap = "" if a.string in "([{" or b.string in ")]}" else " "
+        else:
+            gap = lines[a.end[0] - 1][a.end[1] : b.start[1]]
+            gap = gap if fdepth else re.sub(r" {2,}", " ", gap)
+        joined += gap + lines[b.start[0] - 1][b.start[1] : b.end[1]] if b.start[0] == b.end[0] else gap + b.string
+    return joined + lines[last - 1][code[end].end[1]:].rstrip()
+
+
+def carry(lines, out, delta, depths, in_str):
+    """Hizası değişen satırın değerine bağlı devam satırlarını kaydırır (`delta`: satırın değer sütununun kayması). Devam satırı
+    sahibinin değeriyle kayar: aynı derinlikte bitmemiş değerin (`"a" : "x "` altında `"y",`) ya da görsel parantezin satırı.
+    Asılı parantezin satırı yalnız sahibinin girinti kaymasını alır."""
+    shift, prev = [0] * len(lines), {}
+    for k, line in enumerate(lines):
+        stripped = line.strip()
+        if depths[k] == 0 or in_str[k] or not stripped or stripped.startswith("#"):
+            continue
+        p = prev.get(depths[k])
+        if p is not None and not stripped.startswith((")", "]", "}")) and not code_of(lines[p]).endswith((",", "(", "[", "{")):
+            shift[k] = shift[p] + delta[p]
+        else:
+            owner    = opener_of(depths, k)
+            shift[k] = shift[owner] + (0 if hanging(lines, depths, k) else delta[owner])
+        prev[depths[k]] = k
+        for d in [d for d in prev if d > depths[k]]:
+            del prev[d]
+        text   = out[k]
+        lead   = len(text) - len(text.lstrip(" "))
+        out[k] = " " * shift[k] + text if shift[k] >= 0 else text[min(-shift[k], lead):]
+    return out
+
+
+def code_of(line):
+    """Satırın yorumsuz, sağı kırpılmış kod kısmı."""
+    cpos = _find_comment_start(line)
+    return (line[:cpos] if cpos >= 0 else line).rstrip()
 
 
 def align_dictionaries(lines):
-    """Sözlük anahtarlarını ("key" : "value") ve f-string anahtarlarını hizalar."""
-    new_lines = []
-    block     = []
-
+    """Sözlük anahtarlarını ("key" : "value") ve f-string anahtarlarını hizalar. Hiza grubu aynı parantezin anahtarlarıdır:
+    iç sözlük kendi hizasındadır, araya iç sözlük ya da yorum girse de dış sözlüğün anahtarları birlikte hizalanır. Görsel
+    girintili devam satırı (parantez satırının sonunda açılmamış) sahibinin değeriyle birlikte kayar."""
     # indent + "key"/'key'/f"key" (herhangi bir karakter içerebilir) + : + value
-    key_re = re.compile(r'^(\s*)(f?"[^"]*"|f?\'[^\']*\')\s*:\s*(.+)$')
-
-    def flush_dict(current_block):
-        if len(current_block) < 2:
-            return current_block
-        parsed  = []
-        max_key = 0
-        matched = 0
-        for line in current_block:
-            rline = line.rstrip()
-
-            # String-aware yorum ayırma
-            cpos = _find_comment_start(rline)
-            if cpos >= 0:
-                code_part = rline[:cpos].rstrip()
-                comment   = rline[cpos:]
-            else:
-                code_part = rline
-                comment   = ""
-
-            match = key_re.match(code_part)
-            if match:
-                indent, key, val = match.groups()
-                max_key = max(max_key, len(key.strip()))
-                matched += 1
-                parsed.append(
-                    {
-                        "raw"     : None,
-                        "indent"  : indent,
-                        "key"     : key.strip(),
-                        "val"     : val.strip(),
-                        "comment" : comment,
-                    }
-                )
-            else:
-                # Eşleşmeyen satırı olduğu gibi bırak, bloğu bozma
-                parsed.append({"raw" : line})
-
-        if matched < 2:
-            return current_block
-
-        return [
-            d["raw"] if d["raw"] is not None else
-            f"{d['indent']}{d['key']:<{max_key}} : {d['val']}{('  ' + d['comment'].strip() if d['comment'] else '')}\n"
-            for d in parsed
-        ]
-
-    _, in_str = line_context(lines)
+    key_re         = re.compile(r'^(\s*)(f?"[^"]*"|f?\'[^\']*\')\s*:\s*(.+)$')
+    depths, in_str = line_context(lines)
+    parsed, groups = {}, {}
     for k, line in enumerate(lines):
-        stripped = line.strip()
-        is_dict  = not in_str[k] and bool(re.match(
-            r'^\s*(?:f?"[^"]*"|f?\'[^\']*\')\s*:', line
-        ))
-        # Anahtarların arasındaki yorum satırı grubu bölmez; flush_dict onu ham satır olarak yerinde bırakır
-        if is_dict or (block and not in_str[k] and stripped.startswith("#")):
-            block.append(line)
-        else:
-            new_lines.extend(flush_dict(block))
-            block = []
-            new_lines.append(line)
-    new_lines.extend(flush_dict(block))
-    return new_lines
+        if in_str[k] or depths[k] == 0:
+            continue
+        rline = line.rstrip()
+        cpos  = _find_comment_start(rline)
+        code  = rline[:cpos].rstrip() if cpos >= 0 else rline
+        match = key_re.match(code)
+        if match:
+            parsed[k] = (*match.groups(), rline[cpos:] if cpos >= 0 else "", match.start(3))
+            groups.setdefault(opener_of(depths, k), []).append(k)
+
+    out   = list(lines)
+    delta = [0] * len(lines)  # satırın değer sütununun kayması
+    for keys in groups.values():
+        if len(keys) < 2:
+            continue
+        width   = max(len(parsed[k][1]) for k in keys)
+        aligned = {k : f"{parsed[k][0]}{parsed[k][1]:<{width}} : {parsed[k][2].strip()}{('  ' + parsed[k][3].strip()) if parsed[k][3] else ''}\n" for k in keys}
+        # Hiza satırı sınırın dışına itmez: itecekse grup olduğu gibi kalır
+        if any(len(aligned[k].rstrip("\n")) > LIMIT >= len(lines[k].rstrip("\n")) for k in keys):
+            continue
+        for k in keys:
+            out[k]   = aligned[k]
+            delta[k] = len(parsed[k][0]) + width + 3 - parsed[k][4]
+
+    return carry(lines, out, delta, depths, in_str)
 
 
 def space_inline_dict_colons(lines):
@@ -791,6 +932,12 @@ def collapse_blank_lines(lines):
     return new_lines
 
 
+def side_effect(line):
+    """Satır sonu `# py_format: yan-etki` işareti ve ardında en az birkaç harflik gerekçe var mı?"""
+    m = re.search(r"#\s*py_format:\s*yan-etki\b(.*)$", line)
+    return bool(m and len(re.sub(r"[\s—:().,\-]", "", m.group(1))) >= 3)
+
+
 def _unused_import_warnings(source, offset):
     """AST ile kullanılmayan import tespiti (yalnızca uyarı, silme yok)."""
     try:
@@ -799,7 +946,8 @@ def _unused_import_warnings(source, offset):
         return []
 
     imported  = {}  # yerel ad -> satır no
-    noqa_lnos = {i + 1 for i, ln in enumerate(source.splitlines()) if "noqa" in ln}
+    # `# py_format: yan-etki — <neden>`: içe aktarımın kendisi iştir (kayıt, uç bağlama); gerekçesiz işaret sayılmaz
+    noqa_lnos = {i + 1 for i, ln in enumerate(source.splitlines()) if "noqa" in ln or side_effect(ln)}
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             if node.module == "__future__":
@@ -813,7 +961,8 @@ def _unused_import_warnings(source, offset):
     if not imported:
         return []
 
-    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    # pytest fikstürü içe aktarılır ve yalnız test parametresinin adıyla kullanılır
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)}
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets
@@ -839,8 +988,8 @@ def _pyflakes_batch(file_paths):
     TÜM dosyalar TEK çağrıda denetlenir — `uvx` her seferinde ortam çözümlemesi yaptığı için
     dosya başına ayrı süreç açmak (yüzlerce dosyada) fark edilir yavaşlığa yol açıyordu.
     Kullanılmayan import zaten `_unused_import_warnings` ile ayrı ele alınıyor (barrel/noqa
-    farkındalığı orada) → çakışmasın diye buradan filtrelenir. `uvx` yoksa sessizce atlanır.
-    Döner: {dosya_yolu : [mesaj, ...]}
+    farkındalığı orada) → çakışmasın diye buradan filtrelenir. `uvx` yoksa None:
+    biçimlemede sessizce atlanır, `--check` düşer. Döner: {dosya_yolu : [mesaj, ...]}
     """
     by_file = {fp : [] for fp in file_paths}
     if not file_paths:
@@ -854,7 +1003,7 @@ def _pyflakes_batch(file_paths):
             timeout        = 60,
         )
     except (FileNotFoundError, OSError, subprocess.TimeoutExpired):
-        return by_file
+        return None
 
     for ln in proc.stdout.splitlines():
         if "imported but unused" in ln or "unable to detect undefined names" in ln:
@@ -867,15 +1016,13 @@ def _pyflakes_batch(file_paths):
     return by_file
 
 
-def lint_warnings(file_path, lines, pyflakes_msgs=None):
-    """Formatlayıcının otomatik düzeltmediği stil ihlallerini gruplayıp basar."""
+def lint_warnings(file_path, lines, unused, pyflakes_msgs=None):
+    """Formatlayıcının otomatik düzeltmediği stil ihlallerini gruplayıp basar (`unused`: file_unused)."""
     # Kural 8 hedefi ~250/300; formatter yalnızca "artık gerçekten böl" seviyesinde uyarır.
     # Aradaki denetim kural 8'deki `find | wc -l | awk` tek satırlığına bırakılmıştır.
     total    = len(lines)
     oversize = total if total > 600 else 0
 
-    # Barrel __init__.py dosyaları re-export amaçlıdır, import kullanım analizi yapılmaz
-    unused        = [] if os.path.basename(file_path) == "__init__.py" else _unused_import_warnings("".join(lines), 2)
     pyflakes_msgs = pyflakes_msgs or []
 
     typing_lnos = []
@@ -950,8 +1097,9 @@ def clean_whitespace(lines):
     return lines
 
 
-def format_python_file(file_path):
-    """Dosyayı formatlar, değiştiyse diske yazar; lint için işlenmiş satırları döner (lint_warnings çağrısı caller'da)."""
+def format_python_file(file_path, check=False):
+    """Dosyayı formatlar, değiştiyse diske yazar (`check`: yazmaz, farkı bildirir); (işlenmiş satırlar, değişti mi) döner,
+    lint_warnings çağrısı caller'da."""
     with open(file_path, "r", encoding="utf-8") as f:
         lines = f.readlines()
 
@@ -973,33 +1121,55 @@ def format_python_file(file_path):
         line.replace("\t", "    ").rstrip() + "\n" for line in lines[content_start:]
     ]
 
-    # Whitespace temizleme
-    processed = clean_whitespace(processed)
-
-    # Sırasıyla hizalamaları uygula
-    processed = expand_single_line_blocks(processed)
-    processed = collapse_paren_imports(processed)
-    processed = align_imports(processed)
-    processed = align_dictionaries(processed)
-    processed = space_inline_dict_colons(processed)
-    processed = align_wrapper_dicts(processed)
-    processed = align_assignments_and_types(processed)
-    processed = align_kwargs(processed)
-
-    # Final whitespace pass (hizalamalardan sonra)
-    processed = clean_whitespace(processed)
-    processed = collapse_blank_lines(processed)
+    # Adımlar sabit noktaya dek tekrarlanır: açılan parantez satırı kısaltır, komşu atama blokları ancak sonraki turda tek hizaya
+    # sığar (tek turda ikinci koşu yine değiştiriyordu, `--check` düşüyordu)
+    for _ in range(8):
+        before    = processed
+        processed = clean_whitespace(processed)
+        processed = expand_single_line_blocks(processed)
+        processed = collapse_paren_imports(processed)
+        processed = align_imports(processed)
+        processed = explode_visual_brackets(processed)
+        processed = align_dictionaries(processed)
+        processed = space_inline_dict_colons(processed)
+        processed = align_wrapper_dicts(processed)
+        processed = align_assignments_and_types(processed)
+        processed = align_kwargs(processed)
+        processed = clean_whitespace(processed)
+        processed = collapse_blank_lines(processed)
+        if processed == before:
+            break
 
     new_content = header + "\n" + "".join(processed)
     with open(file_path, "r", encoding="utf-8") as f:
         old_content = f.read()
 
-    if new_content != old_content:
+    changed = new_content != old_content
+    if changed and not check:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(new_content)
-        print(f"Formatted: {file_path}")
+    return processed, changed
 
-    return processed
+
+def file_unused(file_path, processed):
+    """Kullanılmayan import'lar; barrel __init__.py dosyaları re-export amaçlıdır, import kullanım analizi yapılmaz."""
+    return [] if os.path.basename(file_path) == "__init__.py" else _unused_import_warnings("".join(processed), 2)
+
+
+def processed_file(file_path, check):
+    """Bir dosyanın bütün işi, süreç havuzunda koşar: (işlenmiş satırlar, değişti mi, kullanılmayan import'lar)."""
+    processed, changed = format_python_file(file_path, check)
+    return processed, changed, file_unused(file_path, processed)
+
+
+def check_failures(file_path, unused, pyflakes_msgs):
+    """`--check` hataları: kullanılmayan import (barrel __init__.py ve işaretli satır hariç) ve pyflakes uyarısı; pytest fikstür
+    deseninin "redefinition of unused" uyarısı hata sayılmaz. Her hatayı basar, sayısını döner."""
+    found  = [f"{file_path}:{no}: '{name}' imported but unused" for no, name in unused]
+    found += [f"{file_path}:{msg}" for msg in pyflakes_msgs or [] if "redefinition of unused" not in msg]
+    for line in found:
+        print(line)
+    return len(found)
 
 
 def _git_ignored(paths):
@@ -1018,37 +1188,47 @@ def _git_ignored(paths):
     return set(proc.stdout.split("\n")) - {""}
 
 
-def process_path(path):
-    """Verilen yolu dosya mı dizin mi otomatik algılayıp formatlar.
+def process_path(path, check=False):
+    """Verilen yolu dosya mı dizin mi otomatik algılayıp formatlar (`check`: yazmadan denetler); `--check` hata sayısını döner.
 
-    Önce tüm hedef dosyalar formatlanır, ardından pyflakes TEK toplu çağrıyla (dosya başına
-    ayrı `uvx` süreci açmak yerine) çalıştırılır — çok dosyalı dizinlerde asıl yavaşlık kaynağı buydu.
+    Dosyalar süreç havuzunda (çekirdek başına) işlenir, pyflakes aynı anda TEK toplu çağrıyla koşar (dosya başına ayrı `uvx`
+    süreci açmak yavaştı). KararWeb'de 1.277 dosyada `--check` sıralı 11,6 sn sürüyordu: süre tek çekirdekte tokenize ve ast
+    yürüyüşündeydi, pyflakes 2,4 sn.
     """
-    path = os.path.abspath(path)
-    if os.path.isfile(path):
-        if path.endswith(".py"):
-            processed = format_python_file(path)
-            pf        = _pyflakes_batch([path])
-            lint_warnings(path, processed, pf.get(path))
-        else:
-            print(f"Python dosyası değil, atlanıyor: {path}")
+    path  = os.path.abspath(path)
+    files = []
+    if os.path.isfile(path) and path.endswith(".py"):
+        files = [path]
+    elif os.path.isfile(path):
+        print(f"Python dosyası değil, atlanıyor: {path}")
     elif os.path.isdir(path):
         EXCLUDE_DIRS = {".env", "venv", ".venv", "__pycache__", ".git"}
-        contents     = {}
-        for root, dirs, files in os.walk(path):
+        for root, dirs, names in os.walk(path):
             kalan   = [d for d in dirs if d not in EXCLUDE_DIRS]
-            ignored = _git_ignored([os.path.join(root, d) for d in kalan] + [os.path.join(root, f) for f in files if f.endswith(".py")])
+            ignored = _git_ignored([os.path.join(root, d) for d in kalan] + [os.path.join(root, f) for f in names if f.endswith(".py")])
             dirs[:] = [d for d in kalan if os.path.join(root, d) not in ignored]
-            for f in sorted(files):
-                if f.endswith(".py") and os.path.join(root, f) not in ignored:
-                    fp             = os.path.join(root, f)
-                    contents[fp]   = format_python_file(fp)
-
-        pf_results = _pyflakes_batch(list(contents))
-        for fp, processed in contents.items():
-            lint_warnings(fp, processed, pf_results.get(fp))
+            files  += [os.path.join(root, f) for f in sorted(names) if f.endswith(".py") and os.path.join(root, f) not in ignored]
     else:
         print(f"Hatalı yol: {path}")
+        return 1
+
+    with ThreadPoolExecutor(1) as flakes, ProcessPoolExecutor() as pool:
+        # pyflakes biçimlemeden önce koşar: --check'te dosya değişmez; biçimlemede yalnız boşluk değişir, satır numarası kayabilir
+        pending  = flakes.submit(_pyflakes_batch, files) if check else None
+        contents = dict(zip(files, pool.map(processed_file, files, [check] * len(files), chunksize=16)))
+        pf_results = pending.result() if check else _pyflakes_batch(files)
+    if check and pf_results is None:
+        print("pyflakes koşmadı (uvx yok): denetim eksik")
+        return 1
+    failures = 0
+    for fp, (processed, changed, unused) in contents.items():
+        if changed:
+            print(f"{fp}: biçim farkı" if check else f"Formatted: {fp}")
+        if check:
+            failures += changed + check_failures(fp, unused, (pf_results or {}).get(fp))
+        else:
+            lint_warnings(fp, processed, unused, (pf_results or {}).get(fp))
+    return failures
 
 
 def main():
@@ -1059,9 +1239,11 @@ def main():
         default = ["."],
         help    = "Formatlanacak dosya veya dizin yolları (varsayılan: mevcut dizin)",
     )
-    args = parser.parse_args()
-    for path in args.paths:
-        process_path(path)
+    parser.add_argument("--check", action="store_true", help="Yazmaz: biçim farkı, kullanılmayan import ve pyflakes uyarısı varsa çıkış 1")
+    args     = parser.parse_args()
+    failures = sum(process_path(path, args.check) for path in args.paths)
+    if args.check and failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
