@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-import os, re, ast, argparse, subprocess, io, tokenize
+import os, re, sys, ast, argparse, subprocess, io, tokenize
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 # f-string (3.12+) ve t-string (3.14+) tek STRING token'ı değil, START…END arası parçalı gelir
@@ -1193,10 +1193,30 @@ def file_unused(file_path, processed):
     return [] if os.path.basename(file_path) == "__init__.py" else _unused_import_warnings("".join(processed), 2)
 
 
+def syntax_error(file_path):
+    """Dosya Python olarak ayrışmıyorsa "<dosya>:<satır>: sözdizimi hatası: <ileti>" döner, ayrışıyorsa None.
+
+    Satır satır kurallar yarım kaynakta (kapanmamış docstring, açık parantez) kodu metin sanıp dosyayı bozuyordu; bozuk dosyaya
+    dokunulmaz. UTF-8 olmayan bayt da ayrışmaz sayılır (UnicodeDecodeError bir ValueError).
+    """
+    with open(file_path, "rb") as f:
+        raw = f.read()
+    try:
+        ast.parse(raw.decode("utf-8"), file_path)
+    except SyntaxError as e:
+        return f"{file_path}:{e.lineno or 1}: sözdizimi hatası: {e.msg}"
+    except UnicodeDecodeError as e:
+        lineno = raw[:e.start].count(b"\n") + 1
+        return f"{file_path}:{lineno}: sözdizimi hatası: {e.reason}"
+    return None
+
+
 def processed_file(file_path, check):
-    """Bir dosyanın bütün işi, süreç havuzunda koşar: (işlenmiş satırlar, değişti mi, kullanılmayan import'lar)."""
+    """Bir dosyanın bütün işi, süreç havuzunda koşar: (işlenmiş satırlar, değişti mi, kullanılmayan import'lar, sözdizimi hatası)."""
+    if error := syntax_error(file_path):
+        return [], False, [], error
     processed, changed = format_python_file(file_path, check)
-    return processed, changed, file_unused(file_path, processed)
+    return processed, changed, file_unused(file_path, processed), None
 
 
 def check_failures(file_path, unused, pyflakes_msgs):
@@ -1258,7 +1278,11 @@ def process_path(path, check=False):
         print("pyflakes koşmadı (uvx yok): denetim eksik")
         return 1
     failures = 0
-    for fp, (processed, changed, unused) in contents.items():
+    for fp, (processed, changed, unused, error) in contents.items():
+        if error:
+            print(error, file=sys.stderr)
+            failures += 1
+            continue
         if changed:
             print(f"{fp}: biçim farkı" if check else f"Formatted: {fp}")
         if check:
@@ -1279,7 +1303,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="Yazmaz: biçim farkı, kullanılmayan import ve pyflakes uyarısı varsa çıkış 1")
     args     = parser.parse_args()
     failures = sum(process_path(path, args.check) for path in args.paths)
-    if args.check and failures:
+    # Sözdizimi bozuk dosya biçimlemede de çıkışı düşürür; biçim farkı ve lint yalnız `--check`'te sayılır
+    if failures:
         raise SystemExit(1)
 
 
