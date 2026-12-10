@@ -28,8 +28,8 @@ while read -r dev size type; do
     W_TEXT='--- '; W_COLOR=$C_GREEN
     if [[ $w =~ ^[0-9]+$ ]]; then
         W_TEXT="${w}%"
-        (( w > 30 )) && W_COLOR=$C_YELLOW
-        (( w > 70 )) && W_COLOR=$C_RED
+        (( w > 80 )) && W_COLOR=$C_YELLOW
+        (( w > 90 )) && W_COLOR=$C_RED
     fi
 
     # zfs_member bolumunun LABEL'i havuz adidir; tek diskte birden cok havuz olabilir (ör. rpool + veri)
