@@ -1,0 +1,801 @@
+#!/usr/bin/env python3
+# Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
+
+"""acilis_izi: cihaz kapatıldıktan sonra açılmış mı? Açılış/kapanış çizelgesi ve son etkinlikler, tablo hâlinde.
+
+Kullanım (cihazın kendisinde; yalnız Python 3 standart kütüphanesi):
+  sudo ~/.local/bin/acilis_izi                   son 30 gün
+  sudo ~/.local/bin/acilis_izi -g 90             son 90 gün
+  sudo ~/.local/bin/acilis_izi --taban           /boot'u doğrula (salt okunur) ve parmak izini kaydet (bir kez; çekirdek güncellemesinden sonra yine)
+
+Neyi göremez:
+  - LUKS parolası girilmeden yapılan hiçbir şey günlüğe yazılmaz: parola ekranında bekleyip kapatmak, yanlış parola
+    denemeleri (Debian'ın cryptsetup-initramfs'i bunları yalnız ekrana basar), USB'den başka sistemle açılış. Bunlara karşı
+    tek iz şifresiz /boot bölümüdür: --taban ile parmak izi alınır, sonraki koşularda değişen dosya gösterilir.
+  - Günlük kalıcı değilse (/var/log/journal yoksa) yalnız bu açılış görünür; betik uyarır.
+  - Saati değiştirilmiş sistemde zamanlar yanıltır; açılışların sırası yine doğrudur.
+
+Dağıtım: Debian/Ubuntu (dpkg, initramfs-tools) ve Arch, Manjaro, CachyOS (pacman; mkinitcpio ya da dracut; GRUB, systemd-boot,
+limine). Aracı olmayan doğrulama adımı uyarıyla atlanır. LUKS'suz cihazda da çalışır; o zaman /boot karşılaştırması yalnız iz verir.
+"""
+
+from datetime import datetime, timedelta
+from pathlib  import Path
+import argparse, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile
+
+TABAN_DOSYA = Path("/var/lib/acilis-izi/boot.sha256")
+KOMUT       = "sudo ~/.local/bin/acilis_izi"  # sudo'nun secure_path'i ~/.local/bin'i görmez: tam yol
+RENKLI      = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+
+
+def renk(kod):
+    return (lambda s: f"\033[{kod}m{s}\033[0m") if RENKLI else (lambda s: s)
+
+
+KIRMIZI, SARI, YESIL, MAVI, SOLUK, KALIN = renk("1;31"), renk("1;33"), renk("1;32"), renk("1;36"), renk("2"), renk("1")
+ANSI = re.compile(r"\033\[[0-9;]*m")
+
+
+def gorunen(s):
+    return len(ANSI.sub("", s))
+
+
+def kes(s, n):
+    if gorunen(s) <= n:
+        return s
+    duz = ANSI.sub("", s)
+    return duz[: max(n - 1, 0)] + "…"
+
+
+def tablo(baslik, sutunlar, satirlar, hizala=None, bos="kayıt yok"):
+    """Kutu çizgili tablo. Satır bir liste ya da ("ayrac", metin). Son sütun terminale sığacak kadar kısalır."""
+    print()
+    print(MAVI(f"▌ {baslik}"))
+    if not satirlar:
+        print(SOLUK(f"  {bos}"))
+        return
+    hizala = hizala or ["<"] * len(sutunlar)
+    veri = [s for s in satirlar if not (isinstance(s, tuple) and s[0] == "ayrac")]
+    gen = [max([gorunen(b) for b in [sutunlar[i]]] + [gorunen(str(s[i])) for s in veri]) for i in range(len(sutunlar))]
+    ekran = shutil.get_terminal_size((140, 40)).columns
+    sabit = sum(gen[:-1]) + 3 * (len(gen) - 1) + 4
+    gen[-1] = max(12, min(gen[-1], ekran - sabit))
+
+    def hucre(s, i):
+        s     = kes(str(s), gen[i])
+        dolgu = " " * (gen[i] - gorunen(s))
+        return dolgu + s if hizala[i] == ">" else s + dolgu
+
+    cizgi = lambda sol, orta, sag: SOLUK(sol + orta.join("─" * (g + 2) for g in gen) + sag)
+    print(cizgi("┌", "┬", "┐"))
+    print(SOLUK("│") + SOLUK("│").join(f" {KALIN(hucre(b, i))} " for i, b in enumerate(sutunlar)) + SOLUK("│"))
+    print(cizgi("├", "┼", "┤"))
+    toplam = sum(gen) + 3 * (len(gen) - 1)
+    for s in satirlar:
+        if isinstance(s, tuple) and s[0] == "ayrac":
+            metin = kes(f" {s[1]} ", toplam)
+            print(SOLUK("│ ") + SOLUK(metin + "·" * (toplam - gorunen(metin))) + SOLUK(" │"))
+            continue
+        print(SOLUK("│") + SOLUK("│").join(f" {hucre(h, i)} " for i, h in enumerate(s)) + SOLUK("│"))
+    print(cizgi("└", "┴", "┘"))
+
+
+def sure_yaz(sn):
+    sn = int(max(sn, 0))
+    if sn < 60:
+        return f"{sn} sn"  # yeniden başlatmada kapalı kalınan süre saniyeler
+    g, sn = divmod(sn, 86400)
+    s, sn = divmod(sn, 3600)
+    d = sn // 60
+    if g:
+        return f"{g} g {s} sa" if s else f"{g} g"
+    if s:
+        return f"{s} sa {d} dk" if d else f"{s} sa"
+    return f"{d} dk"
+
+
+def zaman(ts):
+    return ts.strftime("%d.%m.%Y %H:%M:%S")
+
+
+def kos(*komut):
+    try:  # LC_ALL=C: pacman ve last çıktısı yerel dile çevrilmesin, desenler tek dilde
+        return subprocess.run(komut, capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL" : "C"}).stdout
+    except FileNotFoundError:
+        return ""
+
+
+# ── Açılışlar ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def acilislar():
+    """journalctl --list-boots: [(idx, boot_id, ilk, son)]. JSON çıktısı yoksa metin ayrıştırılır."""
+    cikti = kos("journalctl", "--list-boots", "--no-pager", "-o", "json")
+    try:
+        return [
+            (b["index"], b["boot_id"], datetime.fromtimestamp(b["first_entry"] / 1e6), datetime.fromtimestamp(b["last_entry"] / 1e6))
+            for b in json.loads(cikti)
+        ]
+    except (ValueError, KeyError, TypeError):
+        pass
+    liste = []
+    for satir in kos("journalctl", "--list-boots", "--no-pager").splitlines():
+        p = satir.split()
+        if len(p) < 10 or not re.fullmatch(r"-?\d+", p[0]):
+            continue
+        try:
+            liste.append((int(p[0]), p[1], datetime.fromisoformat(f"{p[3]} {p[4]}"), datetime.fromisoformat(f"{p[7]} {p[8]}")))
+        except ValueError:
+            continue
+    return liste
+
+
+def ilk_kayit(boot_id):
+    """Açılışın günlükteki ilk kaydının çekirdek saati (sn). Günlük boyut sınırıyla silindiyse büyüktür: açılış daha önce."""
+    try:
+        with subprocess.Popen(["journalctl", "--no-pager", "-q", "-b", boot_id, "-o", "json", "--output-fields=_BOOT_ID"], stdout=subprocess.PIPE, text=True) as surec:
+            satir = surec.stdout.readline()
+            surec.terminate()
+        return int(json.loads(satir)["__MONOTONIC_TIMESTAMP"]) / 1e6
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def gunluk_siniri():
+    deger = re.findall(r"(?m)^\s*SystemMaxUse\s*=\s*(\S+)", kos("systemd-analyze", "cat-config", "systemd/journald.conf"))
+    return deger[-1] if deger else "varsayılan"
+
+
+def kapanis_bicimi(boot_id):
+    son = kos("journalctl", "--no-pager", "-q", "-b", boot_id, "-n", "400", "-o", "cat")
+    if re.search(r"Reached target.*(Power-Off|System Power Off)|reboot: Power down", son):
+        return "kapatıldı", None
+    if re.search(r"Reached target.*(Reboot|System Reboot)|reboot: Restarting", son):
+        return "yeniden başladı", None
+    if re.search(r"Reached target.*(Halt|System Halt)", son):
+        return "durduruldu", None
+    if re.search(r"Shutting down|System is (powering down|rebooting)", son):
+        return "kapanıyordu", SARI
+    return "ANİ KESİLDİ", KIRMIZI
+
+
+# ── wtmp (last -x) ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+# util-linux "reboot system boot SÜRÜM BAŞ - BİT (SÜRE)" ve "... BAŞ still running"; wtmpdb aynı sütunları "- still running" ile yazar
+WTMP = re.compile(r"^(reboot|shutdown)\s+\S+\s+\S+\s+(\S+)\s+(\S+)\s*(?:-?\s*(still running|still logged in)|-\s+(\S+))?\s*(?:\((.+)\))?")
+
+
+def wtmp(basla):
+    """last -x: açılış kayıtları [{bas, bit, son}]; son "sürüyor", "crash", "down" ya da kapatmadan sonraki açılışa kadar kapalı kalınan sn.
+    /var/log/wtmp yoksa (wtmpdb'ye geçen dağıtımlar) wtmpdb okunur; ikisi de yoksa liste boştur, Kayıt sütunu yalnız günlüktür."""
+    for komut in (["last"], ["wtmpdb", "last"]):  # -s, pencereden önce başlayıp içinde süren açılışı atlıyor: süzme aşağıda
+        satirlar = [m for m in map(WTMP.match, kos(*komut, "-x", "--time-format", "iso").splitlines()) if m]
+        if satirlar:
+            break
+    acilis  = []
+    kapatma = {}
+    for m in satirlar:
+        olay, _, bas, suruyor, bit, _ = m.groups()
+        try:
+            bas_t = datetime.fromisoformat(bas).astimezone().replace(tzinfo=None)
+            bit_t = datetime.fromisoformat(bit).astimezone().replace(tzinfo=None) if bit and bit[0].isdigit() else None
+        except ValueError:
+            continue
+        if olay == "shutdown":
+            kapatma[bas_t] = (bit_t - bas_t).total_seconds() if bit_t else None
+        else:
+            if (bit_t or bas_t) >= basla or suruyor:
+                acilis.append({"bas" : bas_t, "bit" : bit_t, "son" : "sürüyor" if suruyor else bit})
+    for a in acilis:  # açılışın bitişi bir kapatma kaydıysa kapalı kalınan süre o kaydın süresi
+        if a["bit"] is not None:
+            a["son"] = kapatma.get(a["bit"])
+    return acilis
+
+
+def acilis_satirlari(boots, basla):
+    """Günlük ve wtmp açılışları tek listede, başlangıca göre eşlenmiş (±5 dk): iki kaynak birbirinin kanıtı."""
+    w     = wtmp(basla)
+    liste = []
+    for idx, bid, ilk, son in boots:
+        if son < basla:
+            continue
+        mono = ilk_kayit(bid)
+        basi = mono is not None and mono > 300  # ilk kayıt açılıştan 5 dk sonra: baş silinmiş, açılış çekirdek saatinden
+        ilk  = ilk - timedelta(seconds=mono) if basi else ilk
+        kap, rnk = ("açık (şimdi)", YESIL) if idx == 0 else kapanis_bicimi(bid)
+        es   = next((a for a in w if abs((a["bas"] - ilk).total_seconds()) <= 300), None)
+        if es:
+            w.remove(es)
+        liste.append({
+            "bas"    : ilk,
+            "bit"    : None if idx == 0 else son,
+            "kap"    : kap,
+            "rnk"    : rnk,
+            "bid"    : bid,
+            "kesik"  : basi,
+            "wtmp"   : bool(es),
+            "gunluk" : True
+        })
+    for a in w:
+        if a["son"] == "sürüyor":
+            kap, rnk = "açık (şimdi)", YESIL
+        elif a["son"] == "crash":
+            kap, rnk = "ANİ KESİLDİ", KIRMIZI
+        elif isinstance(a["son"], float):
+            kap, rnk = ("yeniden başladı" if a["son"] < 120 else "kapatıldı"), None
+        else:
+            kap, rnk = "kapandı", None
+        liste.append({"bas" : a["bas"], "bit" : a["bit"], "kap" : kap, "rnk" : rnk, "bid" : None, "kesik" : False, "wtmp" : True, "gunluk" : False})
+    return sorted(liste, key=lambda x: x["bas"]), bool(w) or any(x["wtmp"] for x in liste)
+
+
+# ── Günlük olayları ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+SISTEM_KULLANICI = re.compile(r"(?:for|of) user (gdm|lightdm|sddm|Debian-gdm|root\(uid=0\) by \(uid=0\))")
+KURALLAR         = [
+    # (tür, renk, desen, ayrıntı biçimi)
+    ("uyku", MAVI, re.compile(r"PM: suspend entry|PM: hibernation: hibernation entry"), lambda m, e: "uykuya geçti"),
+    ("uyku", MAVI, re.compile(r"PM: suspend exit|PM: hibernation: hibernation exit"), lambda m, e: "uyandı"),
+    ("kapak", None, re.compile(r"Lid (opened|closed)"), lambda m, e: "kapak " + ("açıldı" if m[1] == "opened" else "kapandı")),
+    ("güç", SARI, re.compile(r"Power key pressed"), lambda m, e: "güç düğmesine basıldı"),
+    ("luks", KIRMIZI, re.compile(r"(?i)(no key available|failed to activate|wrong passphrase|incorrect passphrase)"), lambda m, e: e["MESSAGE"]),
+    ("luks", None, re.compile(r"(?i)systemd-cryptsetup.*(Set up|unlocked)|Finished.*Cryptography Setup for (\S+)"), lambda m, e: e["MESSAGE"]),
+    (
+        "hatalı",
+        KIRMIZI,
+        re.compile(r"(?i)authentication failure.*?(?:user=(\S+))?$|Failed password for (?:invalid user )?(\S+)|FAILED LOGIN.*FOR '?([^',]+)|Invalid user (\S+)|incorrect password attempt"),
+        lambda m,
+        e: "parola hatası · " + (e.get("SYSLOG_IDENTIFIER") or e.get("_COMM", "?")).rstrip("]:") + (" · " + next(g for g in m.groups() if g) if any(m.groups()) else "")
+    ),
+    ("giriş", YESIL, re.compile(r"Accepted (password|publickey|keyboard-interactive)\S* for (\S+) from (\S+)"), lambda m, e: f"SSH · {m[2]} · {m[3]}"),
+    ("oturum", YESIL, re.compile(r"New session (\S+) of user (\S+)"), lambda m, e: f"oturum {m[1]} · {m[2].rstrip('.')}"),
+    (
+        "giriş",
+        YESIL,
+        re.compile(r"pam_unix\((login|gdm-password|lightdm|sddm|gdm-autologin|gdm-fingerprint):session\): session opened for user (\S+?)\(?"),
+        lambda m,
+        e: f"{m[1]} · {m[2]}"
+    ),
+    ("sudo", SARI, re.compile(r"^\s*(\S+) : .*COMMAND=(.*)$"), lambda m, e: f"{m[1]} → {m[2]}"),
+    ("su", SARI, re.compile(r"pam_unix\(su(?:-l)?:session\): session opened for user (\S+?)\(.*by (\S+?)\("), lambda m, e: f"{m[2]} → {m[1]}"),
+    ("usb", None, re.compile(r"usb ([\d.-]+): (Product|Manufacturer|SerialNumber): (.*)"), None),
+    ("ağ", None, re.compile(r"policy: set '([^']*)' \(([^)]+)\) as default for IPv4"), lambda m, e: f"{m[1]} · {m[2]}"),
+]
+FILTRE           = (
+    r"PM: suspend|PM: hibernation|Lid (opened|closed)|Power key pressed|cryptsetup|no key available|passphrase|"
+    r"authentication failure|Failed password|FAILED LOGIN|Invalid user|incorrect password|Accepted (password|publickey|keyboard)|"
+    r"New session|session opened for user|COMMAND=|usb [0-9.-]+: (Product|Manufacturer|SerialNumber)|as default for IPv4"
+)
+
+
+def olaylar(basla):
+    komut = ["journalctl", "--no-pager", "-q", "-o", "json", "--since", basla.strftime("%Y-%m-%d %H:%M:%S")]
+    cikti = kos(*komut, "--case-sensitive=false", "-g", FILTRE)
+    if not cikti.strip():  # --grep desteklenmiyorsa (PCRE2'siz derleme) bütün kayıt okunur, süzme burada
+        cikti = kos(*komut)
+    usb   = {}
+    sonuc = []
+    for satir in cikti.splitlines():
+        try:
+            e = json.loads(satir)
+        except ValueError:
+            continue
+        mesaj = e.get("MESSAGE")
+        if not isinstance(mesaj, str):
+            continue
+        ts = datetime.fromtimestamp(int(e.get("__REALTIME_TIMESTAMP", 0)) / 1e6)
+        for tur, rnk, desen, bicim in KURALLAR:
+            m = desen.search(mesaj)
+            if not m:
+                continue
+            if tur == "sudo" and (e.get("_COMM") != "sudo" or "acilis_izi" in mesaj):
+                continue
+            if tur in ("giriş", "oturum") and SISTEM_KULLANICI.search(mesaj):
+                break
+            if tur == "usb":  # aynı aygıtın Product/Manufacturer/SerialNumber satırları tek satırda
+                anahtar = (e.get("_BOOT_ID"), m[1])
+                kayit   = usb.get(anahtar)
+                if kayit is None or (ts - kayit["ts"]).total_seconds() > 5:
+                    kayit = {"ts" : ts, "boot" : e.get("_BOOT_ID"), "port" : m[1]}
+                    usb[anahtar] = kayit
+                    sonuc.append(("usb", None, ts, e.get("_BOOT_ID"), kayit))
+                kayit[m[2]] = m[3].strip()
+                break
+            sonuc.append((tur, rnk, ts, e.get("_BOOT_ID"), bicim(m, e)))
+            break
+    satirlar = []
+    for tur, rnk, ts, boot, ayr in sorted(sonuc, key=lambda x: x[2]):
+        if tur == "usb":
+            ayr = " · ".join(v for v in (ayr.get("Manufacturer"), ayr.get("Product"), ayr.get("SerialNumber") and "seri " + ayr["SerialNumber"]) if v) or f"port {ayr['port']}"
+        satirlar.append((tur, rnk, ts, boot, ayr))
+    return satirlar
+
+
+def btmp(basla):
+    cikti = kos("lastb", "--time-format", "iso", "-s", basla.strftime("%Y-%m-%d %H:%M"))
+    sonuc = []
+    for satir in cikti.splitlines():
+        p = satir.split()
+        if len(p) < 3 or satir.startswith("btmp begins"):
+            continue
+        tarih = next((x for x in p if re.match(r"\d{4}-\d{2}-\d{2}T", x)), None)
+        if not tarih:
+            continue
+        try:
+            ts = datetime.fromisoformat(tarih).astimezone().replace(tzinfo=None)
+        except ValueError:
+            continue
+        sonuc.append(("hatalı", KIRMIZI, ts, None, f"btmp · {p[0]} · {p[1]}"))
+    return sonuc
+
+
+# ── /boot ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+BOOT     = Path("/boot")
+MODULLER = Path("/usr/lib/modules")
+DEGISKEN = re.compile(r"/loader/random-seed$")  # systemd-boot her açılışta yeniden yazar: taban karşılaştırmasına girmez
+
+
+def ozet(yol):
+    with open(yol, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else hashlib.sha256(f.read()).hexdigest()
+
+
+def boot_izi():
+    iz = {}
+    for kok in ("/boot", "/boot/efi", "/efi"):
+        if not os.path.isdir(kok):
+            continue
+        aygit = os.stat(kok).st_dev
+        for dizin, alt, dosyalar in os.walk(kok):
+            alt[:] = [a for a in alt if os.stat(os.path.join(dizin, a)).st_dev == aygit or os.path.join(dizin, a) == "/boot/efi"]
+            for d in dosyalar:
+                yol = os.path.join(dizin, d)
+                if DEGISKEN.search(yol):
+                    continue
+                try:
+                    iz[yol] = ozet(yol)
+                except OSError:
+                    continue
+    return iz
+
+
+def luks_var():
+    """Disk şifreli mi: crypttab'ta kayıt ya da açık crypt aygıtı (crypttab'sız rd.luks açılışı da lsblk'ta görünür)."""
+    try:
+        satirlar = Path("/etc/crypttab").read_text().splitlines()
+    except OSError:
+        satirlar = []
+    return any(s.strip() and not s.lstrip().startswith("#") for s in satirlar) or "crypt" in kos("lsblk", "-rno", "TYPE").split()
+
+
+def paket_dogrula(sorun, atlanan):
+    """Paketten gelen /boot dosyalarını paket kaydıyla karşılaştırır (dpkg ya da pacman); paketlerin sahiplendiği yolları döner."""
+    paketler = []
+    for satir in kos("dpkg", "-S", "/boot").splitlines():  # "paket1, paket2: /boot"; "diversion by" satırları atlanır
+        if satir.endswith(": /boot") and not satir.startswith("diversion"):
+            paketler += [p.strip() for p in satir.rsplit(":", 1)[0].split(",") if p.strip()]
+    if paketler:
+        for satir in kos("dpkg", "--verify", *paketler).splitlines():
+            if "/boot/" in satir:
+                sorun.append("dpkg: " + " ".join(satir.split()))
+        return set(kos("dpkg", "-L", *paketler).splitlines())
+    if shutil.which("pacman"):
+        sahip = {}
+        for satir in kos("pacman", "-Ql").splitlines():  # "paket /yol"
+            paket, _, yol = satir.partition(" ")
+            if yol.startswith("/boot/") and not yol.endswith("/"):
+                sahip[yol] = paket
+        for satir in kos("pacman", "-Qkk", *sorted(set(sahip.values()))).splitlines() if sahip else []:
+            m = re.match(r"warning: [^:]+: (/boot/.+) \(([^()]+)\)$", satir)
+            if m and re.search(r"checksum|Size mismatch|No such file", m[2]):  # izin ve zaman farkı ESP'nin bağlama seçeneğinden gelir
+                sorun.append(f"pacman: {m[1]} ({m[2]})")
+        return set(sahip)
+    atlanan.append("paket kaydıyla doğrulama: dpkg ya da pacman yok")
+    return set()
+
+
+def cekirdek_dogrula(dosyalar, sahipli, sorun, uyari):
+    """Paketsiz çekirdek kopyaları kökteki asılla: Arch'ta mkinitcpio ya da önyükleyici kancası /usr/lib/modules/*/vmlinuz'u kopyalar."""
+    asil, adla = set(), {}
+    for v in sorted(MODULLER.glob("*/vmlinuz")):
+        asil.add(ozet(v))
+        adla[v.parent.name] = v
+        try:
+            adla[(v.parent / "pkgbase").read_text().strip()] = v
+        except OSError:
+            pass
+    tamam = 0
+    for d in dosyalar:
+        if not (d.name.startswith("vmlinuz") or d.name == "linux") or str(d) in sahipli:
+            continue
+        if ozet(d) in asil:
+            tamam += 1
+            continue
+        # /boot/vmlinuz-linux → pkgbase "linux"; /boot/<makine>/linux-cachyos/vmlinuz ve /boot/<makine>/<sürüm>/linux → dizin adı
+        es = adla.get(d.name.removeprefix("vmlinuz-")) or (adla.get(d.parent.name) if d.name in ("vmlinuz", "linux") else None)
+        if es:
+            sorun.append(f"{d}: kökteki asılından ({es}) farklı")
+        else:
+            uyari.append(f"{d}: kökte eşi yok (eski çekirdek ya da anlık görüntü kopyası), doğrulanamadı")
+    if tamam:
+        print(SOLUK(f"  · çekirdek: {tamam} dosya kökteki asılıyla aynı"))
+
+
+# İmzalı EFI dosyalarının şifreli diskteki paket kopyaları (Debian/Ubuntu shim ve GRUB): ad aynıysa birebir aynı olmalı
+EFI_ASIL   = {
+    "shimx64.efi" : ["/usr/lib/shim/shimx64.efi.signed", "/usr/lib/shim/shimx64.efi.signed.latest", "/usr/lib/shim/shimx64.efi.signed.previous"],
+    "mmx64.efi"   : ["/usr/lib/shim/mmx64.efi.signed", "/usr/lib/shim/mmx64.efi"],
+    "fbx64.efi"   : ["/usr/lib/shim/fbx64.efi.signed", "/usr/lib/shim/fbx64.efi"],
+    "grubx64.efi" : ["/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"],
+}
+# Paketlerin EFI dosyalarını tuttuğu dizinler: ESP'deki dosya bunlardan biriyle aynıysa paketten gelmiştir
+EFI_KAYNAK = [
+    "/usr/lib/shim",
+    "/usr/lib/grub",
+    "/usr/share/shim-signed",
+    "/usr/lib/systemd/boot/efi",
+    "/usr/share/limine",
+    "/usr/lib/fwupd/efi",
+    "/usr/libexec/fwupd/efi"
+]
+LIMINE     = b"++CONFIG_B2SUM_SIGNATURE++"
+
+
+def efi_icerik(yol):
+    """Limine ayar dosyasının BLAKE2B özetini EFI dosyasına gömer (enroll-config); paketteki kopyada o 128 hane sıfırdır."""
+    b = Path(yol).read_bytes()
+    i = b.find(LIMINE)
+    return b if i < 0 else b[:i + len(LIMINE)] + b"0" * 128 + b[i + len(LIMINE) + 128:]
+
+
+def pe_imzali(b):
+    """PE sertifika tablosu dolu mu: sbctl ya da dağıtım imzası dosyayı paketteki imzasız kopyadan ayırır."""
+    pe = int.from_bytes(b[0x3C:0x40], "little")
+    if b[pe:pe + 4] != b"PE\0\0":
+        return False
+    opt   = pe + 24
+    dizin = opt + (112 if b[opt:opt + 2] == b"\x0b\x02" else 96)  # PE32+ ya da PE32 veri dizinleri; 5. giriş sertifika tablosu
+    return int.from_bytes(b[dizin + 36:dizin + 40], "little") > 0
+
+
+def efi_dogrula(sorun, uyari):
+    """ESP'deki EFI dosyalarını paketteki kopyalarıyla karşılaştırır. Paket kaynağı bulunamayan dosya uyarıdır, sorun değil."""
+    kaynak, adla, limine = set(), {}, []
+    for d in EFI_KAYNAK:
+        for y in Path(d).rglob("*") if os.path.isdir(d) else []:
+            if y.is_file() and not y.is_symlink():
+                b = efi_icerik(y)
+                kaynak.add(hashlib.sha256(b).hexdigest())
+                adla.setdefault(y.name.lower(), []).append(y)
+                if LIMINE in b:
+                    limine.append(y)
+    efiler = {}
+    for kok in ("/boot/efi/EFI", "/boot/EFI", "/efi/EFI"):
+        for y in Path(kok).glob("*/*") if os.path.isdir(kok) else []:
+            if y.is_file() and y.suffix.lower() == ".efi":
+                efiler.setdefault(y.resolve(), y)
+    tamam = 0
+    for y in sorted(efiler.values()):
+        b = efi_icerik(y)
+        if hashlib.sha256(b).hexdigest() in kaynak:
+            tamam += 1
+            continue
+        adaylar = [Path(x) for x in EFI_ASIL.get(y.name.lower(), []) if os.path.exists(x)]
+        if not adaylar and y.parent.name.upper() != "BOOT":  # EFI/BOOT yedek önyükleyicidir: kaynağı ancak içerikten bilinir
+            adaylar = limine if LIMINE in b else adla.get(y.name.lower(), [])
+        kaynak_dizin = ", ".join(sorted({str(Path(x).parent) for x in adaylar}))
+        if not adaylar:
+            uyari.append(f"{y}: paket kaynağı bulunamadı, doğrulanamadı")
+        elif not (y.name.lower() in EFI_ASIL or LIMINE in b):  # fwupd, systemd-boot: paket güncellenince ESP kopyası eski kalabilir
+            uyari.append(f"{y}: paketteki sürümden ({kaynak_dizin}) farklı, eski kopya olabilir; doğrulanamadı")
+        elif pe_imzali(b) and not any(pe_imzali(Path(x).read_bytes()) for x in adaylar):
+            uyari.append(f"{y}: imzalanmış, paketteki imzasız kopyayla ({kaynak_dizin}) birebir karşılaştırılamaz")
+        else:
+            sorun.append(f"{y} paketteki kopyadan ({kaynak_dizin}) farklı")
+    if tamam:
+        print(SOLUK(f"  · EFI: {tamam} dosya paketteki kopyasıyla aynı"))
+
+
+# initramfs'in kendi ürettiği (kökte eşi olmayan ya da farklı olan) dosyalar: initramfs-tools, mkinitcpio, dracut
+URETILEN         = re.compile(
+    r"^(conf/|cryptroot/|scripts/[^/]+/ORDER$|etc/initramfs-tools/|etc/ld\.so\.(cache|conf)$|etc/dhcpcd\.conf$|kernel/x86/microcode/|"
+    r"etc/(fstab|fstab\.empty|mtab|passwd-?|group-?|g?shadow-?|machine-id|nsswitch\.conf|initrd-release|conf\.d/systemd\.conf)$|"
+    r"usr/lib/initrd-release$|usr/lib/dracut/(build-parameter\.txt|modules\.txt|hostonly-files|need-initqueue|dracut-[^/]+)$|"
+    r"etc/modules-load\.d/MODULES\.conf$|(usr/)?lib/modules/[^/]+/modules\.|config$|buildconfig$|VERSION$|usr/share/fonts/Plymouth|.*\.pyc$)"
+)
+# Kod taşıyan yollar: farkı ya da eşsiz dosyası sorun sayılır; öteki veri farkı yalnız uyarı
+KOD              = re.compile(
+    r"^(init$|init_functions$|scripts/|hooks/|(usr/)?s?bin/|(usr/)?lib(64|x32)?/.*\.so(\.|$)|(usr/)?lib/cryptsetup/|usr/lib/(systemd|dracut|initcpio)/|"
+    r".*\.ko(\.(xz|zst|gz))?$)"
+)
+# Kökte eşi olmayan ya da eşinden farklı dosyanın içeriği bunlarda aranır: init, scripts/, hooks/, klibc araçları, dracut'un
+# kendi birimleri (emergency.service) ve busybox kısa komutları (her biri busybox'ın kopyası) buradan gelir
+INITRAMFS_KAYNAK = [
+    "/usr/share/initramfs-tools",
+    "/usr/lib/initramfs-tools",
+    "/etc/initramfs-tools",
+    "/usr/lib/klibc/bin",
+    "/usr/lib/initcpio",
+    "/etc/initcpio",
+    "/usr/lib/dracut",
+    "/usr/bin/busybox",
+    "/bin/busybox"
+]
+# Açıcılar (initramfs-tools, mkinitcpio, dracut): geçici dizine açar, /boot'a yazmaz; ilk başaran kullanılır
+ACICI            = [
+    ("unmkinitramfs", lambda imaj, hedef: ["unmkinitramfs", imaj, hedef]),
+    ("lsinitcpio", lambda imaj, hedef: ["lsinitcpio", "-x", "--cpio", imaj]),  # çalışma dizinine açar; erken cpio (mikrokod) atlanır
+    ("lsinitrd", lambda imaj, hedef: ["lsinitrd", "--unpack", imaj]),
+]
+
+
+def kaynak_ozetleri():
+    yollar = [y for d in map(Path, INITRAMFS_KAYNAK) for y in ([d] if d.is_file() else d.rglob("*") if d.is_dir() else [])]
+    return {ozet(y) for y in yollar if y.is_file() and not y.is_symlink()}
+
+
+def initramfs_ac(dosya, gecici):
+    """İlk başaran açıcıyla geçici dizine açar; açılan kökü ya da None döner."""
+    for ad, komut in ACICI:
+        if not shutil.which(ad):
+            continue
+        sonuc = subprocess.run(komut(str(dosya), gecici), cwd=gecici, capture_output=True, check=False)
+        if sonuc.returncode == 0 and any(Path(gecici).iterdir()):
+            return Path(gecici, "main") if Path(gecici, "main").is_dir() else Path(gecici)  # unmkinitramfs: early* mikrokod, main asıl
+        for y in Path(gecici).iterdir():
+            shutil.rmtree(y) if y.is_dir() and not y.is_symlink() else y.unlink()
+    return None
+
+
+def initramfs_dogrula(dosya, sorun, uyari, kaynak):
+    """initramfs'i geçici dizine açar, her dosyayı şifreli kökteki eşiyle karşılaştırır. /boot'a yazmaz."""
+    ad = dosya.relative_to(BOOT)
+    with tempfile.TemporaryDirectory(prefix="acilis-izi-") as gecici:
+        kok = initramfs_ac(dosya, gecici)
+        if kok is None:
+            uyari.append(f"{dosya}: açılamadı, doğrulanamadı")
+            return
+        surumler = sorted({d.name for d in [*kok.glob("usr/lib/modules/*"), *kok.glob("lib/modules/*")] if d.is_dir()})
+        if surumler and not any((MODULLER / s).is_dir() for s in surumler):
+            uyari.append(f"{dosya}: kökte modülleri olmayan çekirdeğin ({', '.join(surumler)}) initramfs'i, doğrulanamadı")
+            return
+        fark, essiz, tamam = [], [], 0
+        for yol in sorted(kok.rglob("*")):
+            if yol.is_symlink() or not yol.is_file():
+                continue
+            rel = yol.relative_to(kok).as_posix()
+            if URETILEN.match(rel):
+                continue
+            es = Path("/", rel)
+            if (es.is_file() and yol.read_bytes() == es.read_bytes()) or ozet(yol) in kaynak:
+                tamam += 1
+            elif es.is_file():
+                fark.append(rel)
+            else:
+                essiz.append(rel)
+        for rel in fark:
+            (sorun if KOD.match(rel) else uyari).append(f"{ad}: {rel} kökteki eşinden farklı")
+        for rel in essiz:
+            (sorun if KOD.match(rel) else uyari).append(f"{ad}: {rel} kökte eşi yok")
+        print(SOLUK(f"  · {ad}: {tamam} dosya kökteki eşiyle aynı, {len(fark)} farklı, {len(essiz)} eşsiz"))
+
+
+def boot_dogrula():
+    """/boot'u kökteki asıllarıyla karşılaştırır; (sorun, uyarı, atlanan) döner. Hiçbir dosyayı değiştirmez.
+    Kök disk şifreliyse parolasız erişen biri onu değiştiremez: paketten gelenler paket kaydıyla, çekirdek ve EFI dosyaları
+    paketteki kopyalarıyla, initramfs içeriği kökteki eşleriyle karşılaştırılır. Aracı olmayan adım atlanır, taban yine kaydedilir."""
+    sorun, uyari, atlanan = [], [], []
+    dosyalar = sorted(y for y in BOOT.rglob("*") if y.is_file() and not y.is_symlink())
+    # 1. Paketten gelen /boot dosyaları (Debian'da çekirdek ve GRUB modülleri, Arch'ta mikrokod) paket kaydıyla
+    sahipli  = paket_dogrula(sorun, atlanan)
+    # 2. Paketsiz çekirdek kopyaları kökteki asılla
+    cekirdek_dogrula(dosyalar, sahipli, sorun, uyari)
+    # 3. /boot kökünde paketsiz dosya: initramfs, çekirdek ve önyükleyicinin kendi dosyaları dışında olmamalı
+    for d in dosyalar:
+        if d.parent == BOOT and str(d) not in sahipli and not re.match(r"(initrd|initramfs|vmlinuz)", d.name):
+            uyari.append(f"{d} hiçbir pakete ait değil, elle bak")
+    # 4. EFI: paketteki kopyasıyla birebir
+    efi_dogrula(sorun, uyari)
+    # 5. initramfs: parolayı soran program burada; içerik kökteki eşleriyle. Aynı içerikli kopya (anlık görüntü) bir kez açılır
+    goruldu, kaynak = {}, None
+    for d in sorted(dosyalar, key=lambda y: (len(y.name), y)):  # asıl ad (initramfs) anlık görüntü kopyasından (initramfs_sha256_…) önce
+        if not re.match(r"(initrd|initramfs)", d.name) or d.name.endswith("-ucode.img") or str(d) in sahipli:
+            continue
+        h = ozet(d)
+        if h in goruldu:
+            print(SOLUK(f"  · {d.relative_to(BOOT)}: {goruldu[h]} ile aynı içerik"))
+            continue
+        goruldu[h] = d.relative_to(BOOT)
+        if not any(shutil.which(a) for a, _ in ACICI):
+            atlanan.append("initramfs içeriği: unmkinitramfs, lsinitcpio ya da lsinitrd yok")
+            break
+        kaynak = kaynak_ozetleri() if kaynak is None else kaynak
+        initramfs_dogrula(d, sorun, uyari, kaynak)
+    return sorun, uyari, atlanan
+
+
+# ── Ana akış ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Açılış/kapanış çizelgesi ve son etkinlikler.")
+    ap.add_argument("-g", "--gun", type=int, default=30, help="kaç gün geriye (varsayılan 30)")
+    ap.add_argument("--taban", action="store_true", help="/boot parmak izini kaydet")
+    a = ap.parse_args()
+    kok     = os.geteuid() == 0
+    sifreli = luks_var()
+    duz     = "Disk şifreli değil: kök de değiştirilebilir, /boot'u ayrıca korumak anlamsız; karşılaştırma yalnız değişikliği gösterir."
+
+    if a.taban:
+        if not kok:
+            sys.exit("--taban root ister: " + KOMUT + " --taban")
+        print(KALIN("  /boot doğrulanıyor (" + ("şifreli diskteki" if sifreli else "kökteki") + " asıllarıyla)"))
+        if not sifreli:
+            print(SOLUK("  " + duz))
+        sorun, uyari, atlanan = boot_dogrula()
+        for x in atlanan:
+            print(SARI("   ↷ atlandı: ") + x)
+        for x in uyari[:15]:
+            print(SARI("   ⚠ ") + x)
+        if len(uyari) > 15:
+            print(SARI(f"   ⚠ … {len(uyari) - 15} uyarı daha"))
+        if sorun:
+            print(KIRMIZI("  Taban KAYDEDİLMEDİ, /boot temiz değil:"))
+            for x in sorun:
+                print(KIRMIZI("   ✗ ") + x)
+            print(SOLUK("  Hiçbir dosya değiştirilmedi. Çekirdek ya da initramfs güncellemesi yarım kaldıysa onu tamamlayıp yeniden dene;"))
+            print(SOLUK("  açıklaması yoksa cihaza güvenme: parolayı bu cihazda girme, yerinde ya da canlı USB'den incele."))
+            sys.exit(1)
+        print(YESIL("  ✓ /boot " + ("şifreli diskteki" if sifreli else "kökteki") + " asıllarıyla tutarlı (hiçbir dosya değiştirilmedi)")
+              + (SARI(f" · {len(atlanan)} adım atlandı") if atlanan else ""))
+        TABAN_DOSYA.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        iz = boot_izi()
+        TABAN_DOSYA.write_text(json.dumps({"zaman" : datetime.now().isoformat(timespec="seconds"), "iz" : iz}, indent=0))
+        TABAN_DOSYA.chmod(0o600)
+        print(YESIL("Taban kaydedildi: ") + f"{TABAN_DOSYA} ({len(iz)} dosya)")
+        print(SOLUK("Çekirdek ya da initramfs güncellemesinden sonra --taban'ı yeniden koş; yoksa o dosyalar değişmiş görünür."))
+        return
+
+    simdi = datetime.now()
+    basla = simdi - timedelta(days=a.gun)
+    print()
+    print(KALIN(f"  AÇILIŞ İZİ · {socket.gethostname()}") + SOLUK(f"   son {a.gun} gün · {basla:%d.%m.%Y %H:%M} → {simdi:%d.%m.%Y %H:%M}"))
+    uyarilar = []
+    if not kok:
+        uyarilar.append("root değil: sistem günlüğü, başarısız girişler ve /boot denetimi eksik. Tam rapor: " + KOMUT)
+    if not os.path.isdir("/var/log/journal"):
+        uyarilar.append("günlük kalıcı değil (/var/log/journal yok): önceki açılışlar görünmez. Açmak için: "
+                        "sudo mkdir -p /var/log/journal && sudo systemctl restart systemd-journald")
+
+    # Açılışlar
+    boots   = acilislar()
+    en_eski = min((ilk for _, _, ilk, _ in boots), default=None)
+    acil, wtmp_var = acilis_satirlari(boots, basla)
+    satirlar, no, ani, kesik, uyumsuz, onceki = [], {}, 0, False, 0, None
+    for x in acil:
+        n = len(satirlar) + 1
+        if x["bid"]:
+            no[x["bid"]] = n
+        ani   += x["kap"] == "ANİ KESİLDİ"
+        kesik  = kesik or x["kesik"]
+        if x["gunluk"] and x["wtmp"]:
+            kaynak = SOLUK("günlük + wtmp")
+        elif x["gunluk"]:
+            kaynak = SARI("günlük") if wtmp_var else SOLUK("günlük")
+            uyumsuz += wtmp_var
+        elif en_eski and x["bas"] < en_eski:
+            kaynak = SOLUK("wtmp")  # günlük o tarihi tutmuyor: boyut sınırı
+        else:
+            kaynak = KIRMIZI("wtmp")
+            uyumsuz += 1
+        satirlar.append([
+            str(n),
+            zaman(x["bas"]) + (SARI(" *") if x["kesik"] else ""),
+            zaman(x["bit"]) if x["bit"] else "-",
+            sure_yaz(((x["bit"] or simdi) - x["bas"]).total_seconds()),
+            x["rnk"](x["kap"]) if x["rnk"] else x["kap"],
+            sure_yaz((x["bas"] - onceki).total_seconds()) if onceki else "-",
+            kaynak,
+        ])
+        onceki = x["bit"]
+
+    if en_eski and en_eski > basla + timedelta(hours=1):
+        uyarilar.append(f"günlük yalnız {en_eski:%d.%m.%Y %H:%M}'den beri duruyor (boyut sınırı SystemMaxUse={gunluk_siniri()}): "
+                        "öncesindeki giriş, hatalı parola, sudo ve USB görünmez, sayılar bu tarihten beri. Önceki açılışlar 1. bölümde wtmp'den.")
+
+    olay = olaylar(basla) + (btmp(basla) if kok else [])
+    olay.sort(key=lambda x: x[2])
+    sayac = {}
+    for tur, *_ in olay:
+        sayac[tur] = sayac.get(tur, 0) + 1
+
+    iz_durum, iz_satirlar = None, []
+    if kok and TABAN_DOSYA.exists():
+        taban   = json.loads(TABAN_DOSYA.read_text())
+        simdiki = boot_izi()
+        for yol in sorted(set(taban["iz"]) | set(simdiki)):
+            eski, yeni = taban["iz"].get(yol), simdiki.get(yol)
+            if eski == yeni:
+                continue
+            durum = KIRMIZI("değişti") if eski and yeni else (SARI("yeni") if yeni else SARI("silindi"))
+            mt    = datetime.fromtimestamp(os.path.getmtime(yol)).strftime("%d.%m.%Y %H:%M") if yeni else "-"
+            iz_satirlar.append([durum, mt, yol])
+        iz_durum = (KIRMIZI(f"{len(iz_satirlar)} dosya farklı") if iz_satirlar else YESIL("tabanla aynı")) + SOLUK(f" (taban {taban['zaman'][:16].replace('T', ' ')})")
+    elif kok:
+        iz_durum = SARI("taban yok · " + KOMUT + " --taban")
+
+    # Özet kutusu
+    ozet = [
+        ("Kapsam", SARI(f"günlük {en_eski:%d.%m.%Y %H:%M}'den beri") if en_eski and en_eski > basla + timedelta(hours=1) else "tam"),
+        ("Açılış", f"{len(satirlar)}" + (KIRMIZI(f"  ·  {ani} ani kesilme") if ani else "")),
+        ("Oturum açma", str(sayac.get("oturum", 0))),
+        ("Hatalı parola", KIRMIZI(str(sayac["hatalı"])) if sayac.get("hatalı") else "0"),
+        *([("LUKS olayı", str(sayac.get("luks", 0)))] if sifreli else []),
+        ("sudo / su", str(sayac.get("sudo", 0) + sayac.get("su", 0))),
+        ("USB aygıtı", str(sayac.get("usb", 0))),
+        ("/boot", iz_durum or SOLUK("root gerekli")),
+    ]
+    gen  = max(gorunen(v) for _, v in ozet) + 18
+    print(SOLUK("  ╭" + "─" * gen + "╮"))
+    for ad, deger in ozet:
+        print(SOLUK("  │ ") + f"{ad:<15}" + deger + " " * (gen - 16 - gorunen(deger)) + SOLUK("│"))
+    print(SOLUK("  ╰" + "─" * gen + "╯"))
+    for u in uyarilar:
+        print(SARI("  ⚠ " + u))
+
+    tablo(
+        "1 · Açılışlar",
+        ["#", "Açıldı", "Kapandı", "Açık kaldı", "Nasıl kapandı", "Öncesinde kapalı", "Kayıt"],
+        satirlar,
+        [">", "<", "<", ">", "<", ">", "<"]
+    )
+    print(SOLUK("  Her satır bir açılış. Kapalı bıraktığın aralıkta bir satır varsa cihaz sen yokken açılmış.\n"
+                "  ANİ KESİLDİ: elektrik, donma ya da güç düğmesi. Kayıt: açılışı gören kaynak. Sistem günlüğü ve /var/log/wtmp (last -x)\n"
+                "  ayrı tutulur, ikisi de görmeli. Soluk 'wtmp': günlük o tarihi artık tutmuyor, olağan. Sarı ya da kırmızı: biri eksik."))
+    if kesik:
+        print(SOLUK("  * günlükte bu açılışın başı silinmiş; açılış saati çekirdek süresinden hesaplandı."))
+    if uyumsuz:
+        print(KIRMIZI(f"  {uyumsuz} açılış kaynaklardan yalnız birinde: o kaynak silinmiş ya da kurcalanmış olabilir."))
+
+    etiket = {
+        "uyku"   : "uyku",
+        "kapak"  : "kapak",
+        "güç"    : "güç",
+        "luks"   : "LUKS",
+        "hatalı" : "HATALI",
+        "giriş"  : "giriş",
+        "oturum" : "oturum",
+        "sudo"   : "sudo",
+        "su"     : "su",
+        "usb"    : "USB",
+        "ağ"     : "ağ"
+    }
+    cizelge, son_boot = [], object()
+    for tur, rnk, ts, boot, ayr in olay:
+        if boot and boot != son_boot:
+            n = no.get(boot)
+            cizelge.append(("ayrac", f"açılış {n}" if n else "önceki açılış"))
+            son_boot = boot
+        e = etiket.get(tur, tur)
+        cizelge.append([ts.strftime("%d.%m.%Y"), ts.strftime("%H:%M:%S"), rnk(e) if rnk else e, ayr])
+    tablo("2 · Etkinlik çizelgesi", ["Tarih", "Saat", "Tür", "Ayrıntı"], cizelge)
+    if sifreli:
+        print(SOLUK("  LUKS parolası initramfs'te sorulur; yanlış denemeler çoğunlukla günlüğe düşmez. O ekrandaki her şeyin tek izi 3. bölüm."))
+
+    if not kok:
+        tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], [], bos="root gerekli")
+    elif not TABAN_DOSYA.exists():
+        tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], [], bos="taban yok · kapatmadan önce: " + KOMUT + " --taban")
+    else:
+        tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], iz_satirlar, bos="tabanla birebir aynı ✓")
+        if iz_satirlar:
+            gunce = next((x for x in ("/var/log/apt/history.log", "/var/log/pacman.log") if os.path.exists(x)), "paket günlüğü")
+            print(SOLUK(f"  Bu arada çekirdek/initramfs ya da önyükleyici güncellendiyse beklenen budur ({gunce}); değilse ciddiye al."))
+    if not sifreli:
+        print(SOLUK("  " + duz))
+    print()
+
+
+if __name__ == "__main__":
+    main()

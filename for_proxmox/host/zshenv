@@ -1,0 +1,3 @@
+# /root/.zshenv (node ve zsh kullanan CT'lerde). Tailscale SSH oturumu PAM'den geçmez: /etc/default/locale okunmaz, LANG boş (POSIX) kalır.
+# O ortamda `pct exec` argv'deki Türkçe karakteri U+FFFD'ye çevirip CT'deki dosyaya bozuk yazıyordu (10 Ara).
+[ -n "$LANG" ] || export LANG=C.UTF-8
