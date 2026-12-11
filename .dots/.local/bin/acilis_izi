@@ -253,7 +253,7 @@ KURALLAR         = [
     (
         "giriş",
         YESIL,
-        re.compile(r"pam_unix\((login|gdm-password|lightdm|sddm|gdm-autologin|gdm-fingerprint):session\): session opened for user (\S+?)\(?"),
+        re.compile(r"pam_unix\((login|gdm-password|lightdm|sddm|gdm-autologin|gdm-fingerprint):session\): session opened for user ([^\s(]+)"),
         lambda m,
         e: f"{m[1]} · {m[2]}"
     ),
