@@ -604,14 +604,24 @@ def explode_visual_brackets(lines):
             tail = lines[last - 1][close.end[1]:].rstrip()
             if not re.fullmatch(r"[,)\]}]*(?:\s*->\s*.+)?:?", tail):
                 continue
-            items, depth, first = [], 0, start + 1
+            items, depth, first, comp = [], 0, start + 1, False
             for i in range(start + 1, end + 1):
                 tok = code[i]
                 if i < end and tok.type == tokenize.OP and tok.string in "([{":
                     depth += 1
                 elif i < end and tok.type == tokenize.OP and tok.string in ")]}":
                     depth -= 1
-                if i == end or (depth == 0 and tok.type == tokenize.OP and tok.string == ","):
+                # Kavrayışta (üreteç, liste, sözlük) öğe for/if yan tümcesidir: hedefteki virgül (`for a, b in`) öğe ayırmaz,
+                # virgülden bölünce `for first,` satır sonunda kalıyordu. İlk for'dan önceki if koşullu ifadedir, yan tümce değil
+                clause = depth == 0 and i < end and tok.type == tokenize.NAME and (
+                    tok.string == "async" or (tok.string == "for" and code[i - 1].string != "async") or (comp and tok.string == "if")
+                )
+                if clause:
+                    comp = True
+                    if first < i:
+                        items.append((code[first], code[i - 1]))
+                    first = i
+                elif i == end or (depth == 0 and not comp and tok.type == tokenize.OP and tok.string == ","):
                     if first < i:
                         items.append((code[first], code[i - 1]))
                     first = i + 1
@@ -637,7 +647,7 @@ def explode_visual_brackets(lines):
             trailer = code[end - 1].string == ","
             body    = []
             for n, (a, b) in enumerate(items):
-                comma = "," if n < len(items) - 1 or trailer else ""
+                comma = "," if not comp and (n < len(items) - 1 or trailer) else ""
                 if a.start[0] == b.end[0]:
                     body.append(" " * column + lines[a.start[0] - 1][a.start[1]:b.end[1]] + comma + "\n")
                     continue
