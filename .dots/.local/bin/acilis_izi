@@ -21,7 +21,7 @@ limine). Aracı olmayan doğrulama adımı uyarıyla atlanır. LUKS'suz cihazda 
 
 from datetime import datetime, timedelta
 from pathlib  import Path
-import argparse, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile
+import argparse, hashlib, io, json, os, re, shutil, socket, subprocess, sys, tarfile, tempfile
 
 TABAN_DOSYA = Path("/var/lib/acilis-izi/boot.sha256")
 KOMUT       = "sudo ~/.local/bin/acilis_izi"  # sudo'nun secure_path'i ~/.local/bin'i görmez: tam yol
@@ -377,9 +377,15 @@ def paket_dogrula(sorun, atlanan):
         if satir.endswith(": /boot") and not satir.startswith("diversion"):
             paketler += [p.strip() for p in satir.rsplit(":", 1)[0].split(",") if p.strip()]
     if paketler:
+        debler = {}
         for satir in kos("dpkg", "--verify", *paketler).splitlines():
-            if "/boot/" in satir:
-                sorun.append("dpkg: " + " ".join(satir.split()))
+            if "/boot/" not in satir:
+                continue
+            bayrak, yol = satir.split(None, 1)
+            if bayrak[2] == "5" and deb_ile_ayni(Path(yol.strip()), debler):
+                print(SOLUK(f"  · {yol.strip()}: paketin md5 kaydından farklı, depodaki .deb'in içindekiyle aynı"))
+                continue
+            sorun.append("dpkg: " + " ".join(satir.split()))
         return set(kos("dpkg", "-L", *paketler).splitlines())
     if shutil.which("pacman"):
         sahip = {}
@@ -394,6 +400,32 @@ def paket_dogrula(sorun, atlanan):
         return set(sahip)
     atlanan.append("paket kaydıyla doğrulama: dpkg ya da pacman yok")
     return set()
+
+
+def deb_ile_ayni(yol, debler):
+    """md5 kaydına uymayan dosyayı depodan indirilen aynı sürüm .deb'in içindekiyle karşılaştırır. Bazı satıcılar (TUXEDO)
+    çekirdeği md5sums üretildikten sonra imzalar: kayıt imzasız çekirdeğindir, .deb'deki ve kurulu dosya imzalıdır.
+    apt-get download .deb'i deponun imzalı Release özetiyle doğrular; indirilemezse (ağ yok) False, dosya sorun kalır."""
+    paket = kos("dpkg", "-S", str(yol)).partition(":")[0].strip()
+    surum = kos("dpkg-query", "-W", "-f=${Version}", paket).strip() if paket else ""
+    if not (surum and shutil.which("apt-get") and shutil.which("dpkg-deb")):
+        return False
+    if paket not in debler:
+        debler[paket] = None
+        with tempfile.TemporaryDirectory(prefix="acilis-izi-deb-") as gecici:
+            subprocess.run(["apt-get", "-q", "download", f"{paket}={surum}"], cwd=gecici, capture_output=True, check=False)
+            deb = next(Path(gecici).glob("*.deb"), None)
+            tar = subprocess.run(["dpkg-deb", "--fsys-tarfile", str(deb)], capture_output=True, check=False).stdout if deb else b""
+            try:
+                with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+                    debler[paket] = {
+                        "/" + u.name.removeprefix("./") : hashlib.sha256(t.extractfile(u).read()).hexdigest()
+                        for u in t.getmembers()
+                        if u.isfile() and u.name.removeprefix("./").startswith("boot/")
+                    }
+            except tarfile.TarError:
+                pass
+    return bool(debler[paket]) and debler[paket].get(str(yol)) == ozet(yol)
 
 
 def cekirdek_dogrula(dosyalar, sahipli, sorun, uyari):

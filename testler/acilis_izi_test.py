@@ -10,7 +10,7 @@ mkinitcpio yolu gerçek lsinitcpio ile, elle kurulan küçük bir cpio üzerinde
 
 from importlib.machinery import SourceFileLoader
 from pathlib             import Path
-import importlib.util, os, platform, shutil, subprocess, sys, tempfile, unittest
+import importlib.util, io, os, platform, shutil, subprocess, sys, tarfile, tempfile, unittest
 
 ARAC  = Path(__file__).resolve().parent.parent / ".dots/.local/bin/acilis_izi"
 ai    = importlib.util.module_from_spec(importlib.util.spec_from_loader("acilis_izi", SourceFileLoader("acilis_izi", str(ARAC))))
@@ -194,6 +194,31 @@ class Debian(AdAlani):
 
     def test_dpkg_dogrulama_hatasi(self):
         self.verify.write_text("??5??????   /boot/vmlinuz-6.1.0-9-amd64\n")
+        kod, cikti = self.kos("--taban", initcpio=True)
+        self.assertEqual(kod, 1, cikti)
+        self.assertIn("dpkg: ??5?????? /boot/vmlinuz-6.1.0-9-amd64", cikti)
+
+    def deb(self, cekirdek):
+        """Sahte depo: apt-get download boş .deb bırakır, dpkg-deb içinde verilen çekirdeğin olduğu tar'ı döker."""
+        tar = self.tmp / "deb.tar"
+        with tarfile.open(tar, "w") as t:
+            bilgi      = tarfile.TarInfo("./boot/vmlinuz-6.1.0-9-amd64")
+            bilgi.size = len(cekirdek)
+            t.addfile(bilgi, io.BytesIO(cekirdek))
+        sahte(self.tmp / "bin", "dpkg-query", "printf 6.1.0-9")
+        sahte(self.tmp / "bin", "apt-get", 'touch "linux-image-6.1.0-9-amd64_${3#*=}_amd64.deb"')
+        sahte(self.tmp / "bin", "dpkg-deb", f"cat {tar}")
+        self.verify.write_text("??5??????   /boot/vmlinuz-6.1.0-9-amd64\n")
+
+    def test_imzali_cekirdek_deb_ile_ayni(self):
+        # TUXEDO: md5sums imzasız çekirdeğin, .deb'deki ve kurulu çekirdek imzalı: depodaki .deb'le aynıysa sorun değil
+        self.deb(b"paket cekirdegi")
+        kod, cikti = self.kos("--taban", initcpio=True)
+        self.assertEqual(kod, 0, cikti)
+        self.assertIn("vmlinuz-6.1.0-9-amd64: paketin md5 kaydından farklı, depodaki .deb'in içindekiyle aynı", cikti)
+
+    def test_imzali_cekirdek_deb_den_farkli(self):
+        self.deb(b"depodaki cekirdek")
         kod, cikti = self.kos("--taban", initcpio=True)
         self.assertEqual(kod, 1, cikti)
         self.assertIn("dpkg: ??5?????? /boot/vmlinuz-6.1.0-9-amd64", cikti)
