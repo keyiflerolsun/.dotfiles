@@ -210,13 +210,13 @@ if [[ $- == *i* ]]; then
 fi
 ```
 
-## 🐳 7. Dockhand, NPM ve Glance erişimi
+## 🐳 7. Dockhand, NPM ve Lab paneli erişimi
 
-- **Yer**: üçü uygulama kaplarından ayrı, kendi yönetim CT'sinde (`/root/nginxproxymanager`, `/root/glance`, `/root/dockhand`),
+- **Yer**: üçü uygulama kaplarından ayrı, kendi yönetim CT'sinde (`/root/nginxproxymanager`, `/root/LabAPI`, `/root/dockhand`),
   tercihen uygulamaların çalışmadığı bir node'da: bir uygulama kabı düşse ya da o node kapansa da paneller açık kalır.
 - **Lab adresleri (`*.lab`)** yalnız iç DNS'te NPM'nin Tailscale adresine çözülür (Tailscale'in kullandığı çözücüde bir rewrite:
   `lab.<alan adı>` → `<yönetim CT'sinin Tailscale IP'si>`). NPM'de her lab hostu "Yalnız Tailscale" erişim listesindedir:
-  `100.64.0.0/10`, `fd7a:115c:a1e0::/48` ve aynı CT'deki kapların NPM'ye geldiği `172.20.1.1` (Glance widget'ları; NPM compose'u bu
+  `100.64.0.0/10`, `fd7a:115c:a1e0::/48` ve aynı CT'deki kapların NPM'ye geldiği `172.20.1.1` (Lab API PVE'yi NPM üzerinden okur; NPM compose'u bu
   yüzden ağın alt ağını `172.20.1.0/24`'e sabitler).
   Ev ağından gelen istek 403 alır. Yeni lab hostu açılırken aynı liste seçilir.
 - **Dockhand** portsuz çalışır, `nginxproxymanager_default` ağında; panoya yalnız `dockhand.lab` üzerinden ulaşılır. Girişi açık tutulur
