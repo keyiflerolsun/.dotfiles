@@ -100,7 +100,8 @@ def zaman(ts):
 
 def kos(*komut):
     try:  # LC_ALL=C: pacman ve last çıktısı yerel dile çevrilmesin, desenler tek dilde
-        return subprocess.run(komut, capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL" : "C"}).stdout
+        # errors="replace": günlük iletileri geçersiz UTF-8 bayt taşıyabilir, katı çözüm betiği düşürür
+        return subprocess.run(komut, capture_output=True, text=True, errors="replace", check=False, env={**os.environ, "LC_ALL" : "C"}).stdout
     except FileNotFoundError:
         return ""
 
