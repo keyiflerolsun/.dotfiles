@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunuculardaki kabuk dotfile'larını bu depoyla eşitler; Proxmox node'unda /root/pve, smart-iz ve çalışan kaplar da.
+# Sunuculardaki kabuk dotfile'larını bu depoyla eşitler; Proxmox node'unda /root/pve, smart-iz, kesinti-izle, esitlik-iz ve çalışan kaplar da.
 # Kullanım: ./Esitle.sh [-y] <sunucu>...   (-y olmadan yalnız farkı gösterir, hiçbir şey yazmaz)
 # Kaplara ssh gerekmez: node üzerinden `pct exec` ile yazılır. Oh My Zsh kurulmamış makine ve kap (bilerek sade) atlanır.
 set -euo pipefail
@@ -40,14 +40,19 @@ for h in "$@"; do
 
     # Node: ortak betikler ve disk aşınma kaydı (rsync -n farkı listeler, yazmaz)
     kuru=(-n); (( UYGULA )) && kuru=()
-    rs=(rsync -ac --itemize-changes "${kuru[@]}" -e "ssh -F $HOME/.ssh/config")
+    # Sahip yerel kullanıcıdan alınmaz: node'da dosyalar root'undur
+    rs=(rsync -ac --no-owner --no-group --itemize-changes "${kuru[@]}" -e "ssh -F $HOME/.ssh/config")
     "${rs[@]}" --delete for_proxmox/pve/ "root@$h:/root/pve/" | sed "s#^#  $h pve: #"
     "${rs[@]}" --chmod=755 for_proxmox/host/smart-iz "root@$h:/etc/cron.daily/smart-iz" | sed "s#^#  $h smart-iz: #"
     # Kesinti kapanışı: betik ve birimler; ayar (/etc/kesinti-izle.conf, parola) makinede kalır, buradan yazılmaz
     "${rs[@]}" --chmod=755 for_proxmox/host/kesinti-izle "root@$h:/usr/local/sbin/kesinti-izle" | sed "s#^#  $h kesinti-izle: #"
     "${rs[@]}" --chmod=644 for_proxmox/host/kesinti-izle.service for_proxmox/host/kesinti-izle.timer "root@$h:/etc/systemd/system/" \
         | sed "s#^#  $h kesinti-izle: #"
-    (( UYGULA )) && ssh_ "root@$h" 'systemctl daemon-reload && systemctl enable -q --now kesinti-izle.timer' </dev/null
+    # Eşitlik kaydı: saatte bir journal'a tek satır JSON (izleme paneli okur)
+    "${rs[@]}" --chmod=755 for_proxmox/host/esitlik-iz "root@$h:/usr/local/sbin/esitlik-iz" | sed "s#^#  $h esitlik-iz: #"
+    "${rs[@]}" --chmod=644 for_proxmox/host/esitlik-iz.service for_proxmox/host/esitlik-iz.timer "root@$h:/etc/systemd/system/" \
+        | sed "s#^#  $h esitlik-iz: #"
+    (( UYGULA )) && ssh_ "root@$h" 'systemctl daemon-reload && systemctl enable -q --now kesinti-izle.timer esitlik-iz.timer' </dev/null
 
     for id in $(ssh_ "root@$h" "pct list" | awk 'NR > 1 && $2 == "running" {print $1}'); do
         dots "CT $id" ssh_ "root@$h" pct exec "$id" --

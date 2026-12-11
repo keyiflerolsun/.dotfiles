@@ -146,6 +146,11 @@ kapanır; router'a ulaşılamazsa karar verilmez. Bildirimler root postasıyla (
 (600; örneği `kesinti-izle.conf.ornek`); `kesinti-izle --kuru` kararı gösterir, `--sina` mantığı denetler. Durdurmak:
 `systemctl disable --now kesinti-izle.timer`.
 
+`host/esitlik-iz` (`/usr/local/sbin/`, `esitlik-iz.timer` saatte bir): node'un ve çalışan kapların başarısız systemd birimlerini,
+kapların bekleyen güncellemesini (kademeli dağıtımda ertelenenler hariç) ve yeniden başlatma isteğini, dağıtılan yapılandırmanın
+(`/root/pve`, `smart-iz`, `kesinti-izle`, `esitlik-iz`, crontab) md5 özetini journal'a tek satır JSON yazar
+(`journalctl -t esitlik-iz -n 1`). İzleme paneli satırı okur; node'lar arası özet farkı yapılandırma kayması sayılır.
+
 `router/kesinti-uyandir` (Keenetic, Entware: `/opt/bin/`, `/opt/etc/cron.1min/`'de bağ): elektrik dönünce kapalı node'ları
 Wake-on-LAN ile uyandırır. İki cihaz en az `YOK_ESIK` dakika yokken geri gelince `PENCERE` dakika boyunca listede olmayan
 node'lara router'ın kendi `ip hotspot wake` komutu gider; kesinti olmadan elle kapatılan node'a dokunmaz. Gerekenler: Entware
@@ -154,7 +159,7 @@ Güncelleme: `ssh <router> 'cat > /opt/bin/kesinti-uyandir' < for_proxmox/router
 `/opt/var/log/kesinti-uyandir.log`'da.
 
 **Node'lara dağıtım (bu depodan):** `Esitle.sh` node'da `/root/pve/`, `smart-iz`, kabuk dotfile'ları ve çalışan kapların
-dotfile'larını eşitler (`kesinti-izle` betiği ve birimleri dahil, ayar dosyası hariç); `-y` olmadan yalnız farkı gösterir.
+dotfile'larını eşitler (`kesinti-izle` ve `esitlik-iz` betikleri ve birimleri dahil, kesinti ayar dosyası hariç); `-y` olmadan yalnız farkı gösterir.
 ```bash
 ./Esitle.sh <node1> <node2> <node3>      # fark
 ./Esitle.sh -y <node1> <node2> <node3>   # yaz

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
+
+# Eşitlik ve bayatlık kaydı: node'un ve çalışan kaplarının başarısız systemd birimleri, kapların bekleyen güncellemesi ve
+# yeniden başlatma isteği, node'a dağıtılan yapılandırmanın md5 özetleri. Saatte bir journal'a tek satır JSON yazar
+# (SyslogIdentifier=esitlik-iz); izleme paneli satırı node journal'ından okur, node'lar arası özet farkını kendisi bulur.
+#   esitlik-iz          kaydı stdout'a yazar (zamanlayıcıda journal'a gider)
+import glob, hashlib, json, subprocess
+
+# Esitle.sh'in node'a dağıttıkları; özet node'lar arası karşılaştırma içindir, içerik kaydedilmez
+OZETLER = {
+    "pve"          : ["/root/pve"],
+    "smart-iz"     : ["/etc/cron.daily/smart-iz"],
+    "kesinti-izle" : ["/usr/local/sbin/kesinti-izle", "/etc/systemd/system/kesinti-izle.service", "/etc/systemd/system/kesinti-izle.timer"],
+    "esitlik-iz"   : ["/usr/local/sbin/esitlik-iz", "/etc/systemd/system/esitlik-iz.service", "/etc/systemd/system/esitlik-iz.timer"],
+}
+
+
+def komut(*args, sure=60):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=sure).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def basarisiz(cikti):
+    return [s.split()[0] for s in cikti.splitlines() if s.strip()]
+
+
+def ozet(yollar):
+    h = hashlib.md5()
+    for kok in yollar:
+        dosyalar = sorted(glob.glob(f"{kok}/**", recursive=True)) or [kok]
+        for yol in dosyalar:
+            try:
+                with open(yol, "rb") as f:
+                    h.update(yol.encode() + b"\0" + f.read())
+            except (IsADirectoryError, FileNotFoundError):
+                pass
+    return h.hexdigest()
+
+
+# Kap başına tek çağrı: pct exec her seferinde ~3 sn Perl açılışı ister, lxc-attach doğrudan girer. Ubuntu'nun kademeli
+# (phasing) ertelediği paketler `Inst` satırı vermez: yalnız kurulabilecek güncelleme sayılır
+KAP_SORGU = """systemctl --failed --no-legend --plain
+echo ---
+apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | grep -c '^Inst '
+test -f /var/run/reboot-required && echo 1 || echo 0"""
+
+
+def kap(vmid):
+    birim, _, sayilar = komut("lxc-attach", "-n", vmid, "--clear-env", "--", "sh", "-c", KAP_SORGU).partition("---\n")
+    bekleyen, yeniden = (sayilar.split() + ["0", "0"])[:2]
+    return {"birim" : basarisiz(birim), "bekleyen" : int(bekleyen), "yeniden" : yeniden == "1"}
+
+
+calisan = komut("lxc-ls", "--running", "-1").split()
+kayit   = {
+    "v"     : 1,
+    "birim" : basarisiz(komut("systemctl", "--failed", "--no-legend", "--plain")),
+    "ct"    : {vmid : kap(vmid) for vmid in calisan},
+    "ozet"  : {**{ad : ozet(yollar) for ad, yollar in OZETLER.items()}, "crontab" : hashlib.md5(komut("crontab", "-l").encode()).hexdigest()},
+}
+print(json.dumps(kayit, separators=(",", ":")), flush=True)

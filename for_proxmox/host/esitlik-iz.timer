@@ -1,0 +1,11 @@
+[Unit]
+Description=Eşitlik ve bayatlık kaydı, saatte bir
+
+[Timer]
+# Açılıştan 5 dk sonra ilk kayıt (kaplar kalksın); panel 2 saatten eski kaydı bayat sayar
+OnBootSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target
