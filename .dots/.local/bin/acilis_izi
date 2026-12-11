@@ -511,9 +511,11 @@ KOD              = re.compile(
     r".*\.ko(\.(xz|zst|gz))?$)"
 )
 # Kökte eşi olmayan ya da eşinden farklı dosyanın içeriği bunlarda aranır: init, scripts/, hooks/, klibc araçları, dracut'un
-# kendi birimleri (emergency.service) ve busybox kısa komutları (her biri busybox'ın kopyası) buradan gelir
+# kendi birimleri (emergency.service), Debian cryptsetup-initramfs'in cryptroot-unlock'u ve busybox kısa komutları (her biri
+# busybox'ın kopyası) buradan gelir
 INITRAMFS_KAYNAK = [
     "/usr/share/initramfs-tools",
+    "/usr/share/cryptsetup/initramfs",
     "/usr/lib/initramfs-tools",
     "/etc/initramfs-tools",
     "/usr/lib/klibc/bin",
