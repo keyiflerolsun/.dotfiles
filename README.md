@@ -1,22 +1,40 @@
 # .dotfiles
 
-/etc/keyiflerolsun
+Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 
-## Sistem Kurulum Sonrası Tavsiyeler
+## Ne nerede
 
-- [JetBrainsMono Nerd Fonts](https://github.com/ryanoasis/nerd-fonts/releases/download/v2.1.0/JetBrainsMono.zip)
-- [Micro Terminal-Based Text Editor](https://micro-editor.github.io/)
--  [Oh-My-Zsh](https://medium.com/tech-notes-and-geek-stuff/install-zsh-on-arch-linux-manjaro-and-make-it-your-default-shell-b0098b756a7a)
-- [TheFuck](https://github.com/nvbn/thefuck)
-- [Enable SSH Server](http://www.tuxfixer.com/configure-ssh-service-in-manjaro-linux/)
-- [Snap Paket Yöneticisi](https://hasanyilmaz.net/nasil-snapcraft-snappy-nedir-snap-paketleri-nasil-kullanilir/)
-- [Brew Paket Yöneticisi](https://medium.com/trendyol-tech/brew-de-neyin-nesi-1275095f0f45)
-- [ColorLS](https://github.com/athityakumar/colorls)
-- [Tmux](https://kodto.com/tmux-nedir)
-	- [Oh-My-Tmux](https://github.com/gpakosz/.tmux)
-- [MC Terminal-Based File Manager](https://github.com/MidnightCommander/mc)
+| Yer | Ne |
+|---|---|
+| `Sunucu.sh`, `CachyKDE.sh`, `WSL.sh`, `Termux.sh` | Sisteme göre ilk kurulum |
+| `Kabuk.sh` | Yalnız zsh, tmux, Vim (kurulumlar da çağırır) |
+| `Esitle.sh` | Kurulu sunucuları depoyla eşitler |
+| [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar |
+| [`for_proxmox/`](for_proxmox/README.md) | Proxmox rehberi ve node betikleri |
+| `testler/` | Betik testleri |
 
-#
+## Ne yapmak istiyorsan
 
-- [Access Your Raspberry Pi From Outside Your Home or Local Network](https://www.dexterindustries.com/howto/access-your-raspberry-pi-from-outside-your-home-or-local-network/)
-- [Adding Multiple Ngrok Tunnels in Free Version](https://www.youtube.com/watch?v=EciDB0lKk5Q)
+| Amaç | Komut |
+|---|---|
+| Sunucu kur (Ubuntu 24.04, Debian 13) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Sunucu.sh \| bash` |
+| Masaüstü kur (CachyOS KDE) | `bash CachyKDE.sh` |
+| WSL kur (Debian) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/WSL.sh \| bash` |
+| Termux kur (F-Droid) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Termux.sh \| bash` |
+| Yalnız kabuk ayarlarını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh \| bash` |
+| Sunucuyla farkı gör (`-y` uygular) | `./Esitle.sh <sunucu>` |
+| Kurulumdan sonra Tailscale'e gir | `sudo tailscale up --ssh` |
+| İzlemeye ekle (Beszel) | Hub'daki "Sistem ekle" komutu |
+
+## Diğer araçlar
+
+| Yol | Ne |
+|---|---|
+| `for_nginx/nginx.conf` | Yerel uygulamaya ters vekil örneği |
+| `for_sstpc/sstpc.sh` | SSTP VPN: `sstpc.sh KULLANICI SIFRE DOMAIN` |
+| `for_Brave/ublock.txt` | uBlock Origin ayar yedeği |
+| `for_windows/*.reg` | Defender kapat/aç, "Terminalde aç" menüsü |
+| [`zapret.md`](zapret.md) | Keenetic router'a zapret (DPI aşma) |
+| `ping.sh` | Servis ve oyun sunucularına gecikme tablosu |
+| `pyCacheTemizleyici.sh` | Alt dizinlerdeki `__pycache__`'leri siler |
+| `scrcpy_baslat.sh` | Telefonu kablosuz adb ile scrcpy'de açar |

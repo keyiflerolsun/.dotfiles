@@ -1,0 +1,9 @@
+[Unit]
+Description=Eşitlik ve bayatlık kaydı (esitlik-iz)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/esitlik-iz
+SyslogIdentifier=esitlik-iz
+Nice=19
+IOSchedulingClass=idle

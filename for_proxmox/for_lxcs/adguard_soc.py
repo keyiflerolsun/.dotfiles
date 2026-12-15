@@ -12,14 +12,15 @@ from textual.containers import Container, Horizontal
 from textual.widgets    import Header, Footer, ProgressBar, Label, Static, RichLog
 from collections        import Counter, defaultdict, deque
 from datetime           import datetime
-import asyncio, httpx
+import asyncio, httpx, os
 
 # ==========================================
 # ⚙️ KONFİGÜRASYON
 # ==========================================
-ADGUARD_URL = "http://10.0.0.250"
-USERNAME    = "🚨🚨🚨USER🚨🚨🚨"
-PASSWORD    = "🚨🚨🚨PASS🚨🚨🚨"
+# Adres ve kimlik ortamdan: ADGUARD_URL=http://<adguard> ADGUARD_USER=<ad> ADGUARD_PASS=<parola> python3 adguard_soc.py
+ADGUARD_URL = os.environ["ADGUARD_URL"]
+USERNAME    = os.environ["ADGUARD_USER"]
+PASSWORD    = os.environ["ADGUARD_PASS"]
 
 TOTAL_LOGS  = 50000
 BATCH_SIZE  = 500
@@ -246,7 +247,10 @@ class AdGuardDashboard(App):
                     domain_aligned = escape(raw_domain.rjust(domain_width))
 
                     # Kusursuz orantılı final çıktısı!
-                    log_msg = f"[dim]{log_time}[/] [dim]│[/] [#50fa7b]✅ Engellendi[/] [dim]│[/] [#ff79c6]{list_aligned}[/] [dim]│[/] [#8be9fd]{domain_aligned}[/]"
+                    log_msg = (
+                        f"[dim]{log_time}[/] [dim]│[/] [#50fa7b]✅ Engellendi[/] [dim]│[/] "
+                        f"[#ff79c6]{list_aligned}[/] [dim]│[/] [#8be9fd]{domain_aligned}[/]"
+                    )
 
                     rich_log.write(log_msg)
 
