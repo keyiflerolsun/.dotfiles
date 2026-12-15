@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-import os, re, sys, ast, argparse, subprocess, io, tokenize
+import os, re, sys, ast, argparse, subprocess, io, tokenize, multiprocessing
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 # f-string (3.12+) ve t-string (3.14+) tek STRING token'ı değil, START…END arası parçalı gelir
@@ -1279,7 +1279,9 @@ def process_path(path, check=False):
         print(f"Hatalı yol: {path}")
         return 1
 
-    with ThreadPoolExecutor(1) as flakes, ProcessPoolExecutor() as pool:
+    # forkserver: pyflakes iş parçacığı subprocess başlatırken fork edilen işçi kuyruk kilidinde sonsuza dek bekliyordu
+    # (Python 3.12'nin varsayılanı fork; 3.14 varsayılanı forkserver olduğundan yalnız eski Python'da görülür).
+    with ThreadPoolExecutor(1) as flakes, ProcessPoolExecutor(mp_context=multiprocessing.get_context("forkserver")) as pool:
         # pyflakes biçimlemeden önce koşar: --check'te dosya değişmez; biçimlemede yalnız boşluk değişir, satır numarası kayabilir
         pending    = flakes.submit(_pyflakes_batch, files) if check else None
         contents   = dict(zip(files, pool.map(processed_file, files, [check] * len(files), chunksize=16)))
