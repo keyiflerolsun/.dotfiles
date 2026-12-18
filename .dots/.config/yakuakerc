@@ -1,10 +1,12 @@
 [Appearance]
-Skin=materia-dark
-SkinInstalledWithKns=true
+BackgroundColorOpacity=0
+Skin=Kekik
+SkinInstalledWithKns=false
+Translucency=true
 
 [Dialogs]
 FirstRun=false
 
 [Window]
-Height=82
+Height=70
 Width=80

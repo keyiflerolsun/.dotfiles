@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Kekik
+Comment=Kekik GTK teması (WhiteSur-Dark tabanlı, kısık mavi vurgu)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Kekik
+IconTheme=Papirus-Dark
+CursorTheme=capitaine-cursors
+ButtonLayout=close,minimize,maximize:menu

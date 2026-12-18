@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "aurorae",
+    "KPlugin": {
+        "Authors": [ { "Name": "keyiflerolsun" }, { "Name": "Vince Liuice (WhiteSur)" } ],
+        "Description": "Kekik pencere dekorasyonu (WhiteSur-dark tabanlı)",
+        "EnabledByDefault": true,
+        "Id": "Kekik",
+        "License": "GPL-3.0",
+        "Name": "Kekik",
+        "Version": "1.0"
+    }
+}
