@@ -78,7 +78,7 @@ plugin=org.kde.plasma.kickoff
 
 [Containments][137][Applets][138][Configuration][General]
 favoritesPortedToKAstats=true
-icon=org.cachyos.hello
+icon=kekik
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
 
 [Containments][137][Applets][139]
@@ -258,7 +258,7 @@ plugin=org.kde.plasma.kickoff
 
 [Containments][166][Applets][167][Configuration][General]
 favoritesPortedToKAstats=true
-icon=org.cachyos.hello
+icon=kekik
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
 
 [Containments][166][Applets][168]
@@ -432,7 +432,7 @@ wallpaperplugin=org.kde.image
 arrangement=1
 
 [Containments][207][Wallpaper][org.kde.image][General]
-Image=file:///home/keyiflerolsun/Resimler/Astronot.png
+Image=file:///home/keyiflerolsun/.local/share/wallpapers/Kekik/
 SlidePaths=/home/keyiflerolsun/.local/share/wallpapers/,/usr/share/wallpapers/
 
 [Containments][208]
@@ -749,7 +749,7 @@ plugin=org.kde.plasma.kickoff
 
 [Containments][98][Applets][99][Configuration][General]
 favoritesPortedToKAstats=true
-icon=org.cachyos.hello
+icon=kekik
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
 
 [Containments][98][General]

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "keyiflerolsun" }, { "Name": "Vince Liuice (WhiteSur)" } ],
+        "Category": "",
+        "Description": "Kekik: saydam, gri vurgulu koyu masaüstü (WhiteSur-dark tabanlı)",
+        "EnabledByDefault": true,
+        "Id": "Kekik",
+        "License": "GPL-3.0",
+        "Name": "Kekik",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "keyiflerolsun" }, { "Name": "Vince Liuice (WhiteSur)" } ],
+        "Category": "Plasma 6.0 theme",
+        "Description": "Kekik: WhiteSur-dark tabanlı koyu, saydam Plasma stili",
+        "EnabledByDefault": true,
+        "Id": "Kekik",
+        "License": "GPL-3.0",
+        "Name": "Kekik",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

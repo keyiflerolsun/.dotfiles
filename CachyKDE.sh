@@ -11,7 +11,7 @@ pacman_paketleri=(
   # Editörler
   vim micro
   # Masaüstü (KDE) ve ofis
-  yakuake kvantum mission-center okular onlyoffice-bin xournalpp wtype
+  kvantum-qt5 plasma5-integration mission-center okular onlyoffice-bin xournalpp wtype
   # İnternet, iletişim ve uzak masaüstü
   brave-bin chromium telegram-desktop freedownloadmanager remmina libvncserver freerdp
   # Ağ ve VPN
@@ -91,7 +91,7 @@ sudo npm install -g @caveman-ai/cli caprover terser webcrack deobfuscator
 # ? ZSH (CachyOS'ta varsayılan kabuk fish)
 sudo chsh -s /usr/bin/zsh "$USER"
 
-# ? Dotfiles: .zshrc, tmux, vim, gdb, yazı tipleri (Nerd Font), mpv, easyeffects, Plasma paneli, duvar kâğıtları
+# ? Dotfiles: .zshrc, tmux, vim, gdb, yazı tipleri (Nerd Font), mpv, easyeffects, Plasma paneli, Kekik teması
 # * /etc ev dizinine kopyalanmaz; NetworkManager bağlantıları makineye özgüdür, kopyalanmaz
 DOTS=$(mktemp -d)
 git clone --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$DOTS"
@@ -102,6 +102,8 @@ sudo rm -f /etc/tlp.conf.pacnew
 sudo tlp start
 # * Oh My Zsh ve eklentileri, Vim eklentileri, dil sunucusu, git (ortak betik; kabuk dotfile'larını da aynı içerikle yazar)
 bash "$DOTS/Kabuk.sh"
+# * Kekik KDE: tema paketleri, panel ve kısayollar (ortak betik; dağıtımdan bağımsız)
+bash "$DOTS/KDE.sh"
 rm -rf "$DOTS"
 fc-cache -f
 

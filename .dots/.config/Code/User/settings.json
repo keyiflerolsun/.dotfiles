@@ -83,7 +83,6 @@
     "[css]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
-    "python.languageServer": "Pylance",
     "python.terminal.activateEnvironment": false,
 
     // ============================================
@@ -181,4 +180,5 @@
     "fastapi.cloud.enabled": false,
     "fastapi.telemetry.enabled": false,
     "claudeCode.hideOnboarding": true,
+    "python.defaultInterpreterPath": "/home/keyiflerolsun/.local/share/uv/python/cpython-3.13-linux-x86_64-gnu/bin/python3.13",
 }

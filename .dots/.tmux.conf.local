@@ -3,13 +3,13 @@
 # https://github.com/gpakosz/.tmux/blob/master/.tmux.conf.local
 
 # -- görünüm ----------------------------------------------------------------------
-# Renkler (Dracula): zemin #282a36, yüzey #343746 #44475a, soluk #6272a4, yazı #f8f8f2,
-# mor #bd93f9, camgöbeği #8acefb, turuncu #ffb86c, yeşil #50fa7b, pembe #ff79c6, kırmızı #ff5555, sarı #f1fa8c
+# Renkler (Kekik): zemin #242424, yüzey #333333 #444444, soluk #8a8a8a, yazı #ebebeb,
+# vurgu mavisi #78aae6, ikincil gri #aaaaaa, etkin pencere turuncu #ffb86c, yeşil #50fa7b, kırmızı #ff5555, sarı #f1fa8c
 tmux_conf_24b_colour=auto
 tmux_conf_theme=disabled
 
 set -g status-position bottom
-set -g status-style "bg=default,fg=#f8f8f2"
+set -g status-style "bg=default,fg=#ebebeb"
 set -g status-left-style default
 set -g status-right-style default
 set -g status-justify left
@@ -23,33 +23,33 @@ set -g window-status-activity-style default
 set -g window-status-bell-style default
 
 # Sol: oturum adı, sivri uçlu (simge prefix'te kırmızı)
-set -g status-left "#[fg=#282a36,bg=#{?client_prefix,#ff5555,#50fa7b}]  #[fg=#{?client_prefix,#ff5555,#50fa7b},bg=#343746]#[fg=#f8f8f2,bg=#343746] #S #[fg=#343746,bg=default] "
+set -g status-left "#[fg=#242424,bg=#{?client_prefix,#ff5555,#50fa7b}]  #[fg=#{?client_prefix,#ff5555,#50fa7b},bg=#333333]#[fg=#ebebeb,bg=#333333] #S #[fg=#333333,bg=default] "
 
 # Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası camgöbeği; zil "!"
-set -g window-status-format "#[fg=#343746]#[fg=#6272a4,bg=#343746]#W#{?window_bell_flag,#[fg=#ff5555] !,} #[fg=#8acefb,bg=#44475a] #I#[fg=#44475a,bg=default] "
-set -g window-status-current-format "#[fg=#44475a]#[fg=#ffb86c,bg=#44475a,bold]#W#{?window_zoomed_flag, ,} #[fg=#282a36,bg=#ffb86c] #I#[fg=#ffb86c,bg=default,nobold] "
+set -g window-status-format "#[fg=#333333]#[fg=#8a8a8a,bg=#333333]#W#{?window_bell_flag,#[fg=#ff5555] !,} #[fg=#78aae6,bg=#444444] #I#[fg=#444444,bg=default] "
+set -g window-status-current-format "#[fg=#444444]#[fg=#ffb86c,bg=#444444,bold]#W#{?window_zoomed_flag, ,} #[fg=#242424,bg=#ffb86c] #I#[fg=#ffb86c,bg=default,nobold] "
 
 # Sağ: dizin, makine, sonra _sag (sistem bilgisi, saat)
 # Dar ekranda kısalır: 80–119 sütunda dizin/makine yok, 80'den darda yalnız onlar. _sag'a sol ve pencerelerin uzunluğu da
 # gider: pencereler çoğaldıkça sekmeler daralmaz, sistem bilgisi azalır (W'deki "-----" pencere biçiminin sabit 5 sütunu)
-set -g status-right "#{?#{||:#{e|>=:#{client_width},120},#{e|<:#{client_width},80}},#[fg=#343746#,bg=default]#[fg=#ff79c6#,bg=#343746]  #[fg=#f8f8f2]#{b:pane_current_path} #[fg=#44475a#,bg=#343746]#[fg=#bd93f9#,bg=#44475a]  #[fg=#f8f8f2]#H ,}#(cut -c3- ~/.tmux.conf.local | sh -s _sag #{client_width} #{n:session_name} #{n:#{W:#W#I-----#{?window_bell_flag,--,}#{?#{&&:#{window_active},#{window_zoomed_flag}},--,}}} #{n:#{b:pane_current_path}} #{n:host})"
+set -g status-right "#{?#{||:#{e|>=:#{client_width},120},#{e|<:#{client_width},80}},#[fg=#333333#,bg=default]#[fg=#aaaaaa#,bg=#333333]  #[fg=#ebebeb]#{b:pane_current_path} #[fg=#444444#,bg=#333333]#[fg=#78aae6#,bg=#444444]  #[fg=#ebebeb]#H ,}#(cut -c3- ~/.tmux.conf.local | sh -s _sag #{client_width} #{n:session_name} #{n:#{W:#W#I-----#{?window_bell_flag,--,}#{?#{&&:#{window_active},#{window_zoomed_flag}},--,}}} #{n:#{b:pane_current_path}} #{n:host})"
 
 # İleti, seçim, menü, saat, bölme numarası renkleri. Komut satırı (prefix :, ad değiştirme) çubuğun koyu zemininde
-# kayboluyordu: mor zemin, koyu yazı
-set -g message-style "fg=#282a36,bg=#bd93f9,bold"
-set -g message-command-style "fg=#282a36,bg=#ff79c6,bold"
-set -g mode-style "fg=#282a36,bg=#f1fa8c"
-set -g menu-style "fg=#f8f8f2,bg=#282a36"
-set -g menu-selected-style "fg=#282a36,bg=#bd93f9"
-set -g menu-border-style "fg=#6272a4"
-set -g popup-border-style "fg=#bd93f9"
-set -g clock-mode-colour "#8acefb"
+# kayboluyordu: mavi zemin, koyu yazı
+set -g message-style "fg=#242424,bg=#78aae6,bold"
+set -g message-command-style "fg=#242424,bg=#aaaaaa,bold"
+set -g mode-style "fg=#242424,bg=#f1fa8c"
+set -g menu-style "fg=#ebebeb,bg=#242424"
+set -g menu-selected-style "fg=#242424,bg=#78aae6"
+set -g menu-border-style "fg=#8a8a8a"
+set -g popup-border-style "fg=#78aae6"
+set -g clock-mode-colour "#78aae6"
 set -g display-panes-active-colour "#ffb86c"
-set -g display-panes-colour "#8acefb"
+set -g display-panes-colour "#78aae6"
 
 # Bölme kenarı: etkin mor, kopyalama kipinde sarı, eşzamanlı yazmada kırmızı
-set -g pane-border-style "fg=#44475a"
-set -g pane-active-border-style "fg=#{?pane_in_mode,#f1fa8c,#{?synchronize-panes,#ff5555,#bd93f9}}"
+set -g pane-border-style "fg=#444444"
+set -g pane-active-border-style "fg=#{?pane_in_mode,#f1fa8c,#{?synchronize-panes,#ff5555,#78aae6}}"
 
 # Kopyalanan metin sistem panosuna
 tmux_conf_copy_to_os_clipboard=true
@@ -68,7 +68,7 @@ set -g menu-border-lines rounded
 
 # Bölme başlığı: numara ve ad; etkin bölme mor
 set -g pane-border-status top
-set -g pane-border-format "#{?pane_active,#[fg=#bd93f9]\uE0B6#[fg=#282a36]#[bg=#bd93f9]#[bold] #{pane_index}  #{pane_title} #[fg=#bd93f9]#[bg=default]#[nobold]\uE0B4,#[fg=#6272a4] #{pane_index}  #{pane_title} }"
+set -g pane-border-format "#{?pane_active,#[fg=#78aae6]\uE0B6#[fg=#242424]#[bg=#78aae6]#[bold] #{pane_index}  #{pane_title} #[fg=#78aae6]#[bg=default]#[nobold]\uE0B4,#[fg=#8a8a8a] #{pane_index}  #{pane_title} }"
 
 # Arka pencerede zil çalınca sekme işaretlenir
 set -g monitor-bell on
@@ -138,8 +138,8 @@ set -g @floax-height '60%'
 set -g @floax-bind 'a'
 set -g @floax-change-path 'true'
 # Çerçeve mor, başlık camgöbeği
-set -g @floax-border-color '#bd93f9'
-set -g @floax-text-color '#8acefb'
+set -g @floax-border-color '#78aae6'
+set -g @floax-text-color '#78aae6'
 
 # Oturum seçici: <prefix> g. Yerel makinenin, Tailscale'deki ve @oturum-makineler'deki makinelerin oturumları (github.com/keyiflerolsun/tmux-oturum).
 # Enter bağlan, ctrl-f satırın makinesinde dizin seç, ctrl-x kapat, ctrl-r yeniden adlandır; yeni ad + Enter yeni oturum.
@@ -147,7 +147,7 @@ set -g @plugin 'keyiflerolsun/tmux-oturum'
 set -g @oturum-tus 'g'
 set -g @oturum-genislik '90%'
 set -g @oturum-yukseklik '75%'
-set -g @oturum-fzf "--color=bg:-1,bg+:#343746,fg:#f8f8f2,fg+:#f8f8f2,hl:#ff5555,hl+:#ff5555,info:#bd93f9,prompt:#bd93f9,pointer:#ff79c6,marker:#bd93f9,spinner:#ff79c6,header:#ff5555,border:#6272a4,label:#f8f8f2"
+set -g @oturum-fzf "--color=bg:-1,bg+:#333333,fg:#ebebeb,fg+:#ebebeb,hl:#ff5555,hl+:#ff5555,info:#78aae6,prompt:#78aae6,pointer:#aaaaaa,marker:#78aae6,spinner:#aaaaaa,header:#ff5555,border:#8a8a8a,label:#ebebeb"
 
 # Ekrandaki bağlantıyı seçip açma: <prefix> v
 set -g @plugin 'wfxr/tmux-fzf-url'
@@ -172,9 +172,9 @@ set -g @fzf-url-history-limit '2000'
 #   # sol şerit 8 + oturum adı, dizin/makine bölümü 10 + ikisinin adı (biçimlerdeki sabit simge ve boşluklar)
 #   awk -v genis="${1:-999}" -v dolu="$((8 + ${2:-0} + ${3:-0}))" -v dizin="$((10 + ${4:-0} + ${5:-0}))" -v durum="$durum" -v pil="$pil" -v saat="$(date '+%H:%M · %d %b')" '
 #     function renk(y) { return y >= 85 ? "#ff5555" : y >= 60 ? "#f1fa8c" : "#50fa7b" }
-#     function yazi(y) { return y >= 85 ? "#ff5555" : y >= 60 ? "#f1fa8c" : "#f8f8f2" }
+#     function yazi(y) { return y >= 85 ? "#ff5555" : y >= 60 ? "#f1fa8c" : "#ebebeb" }
 #     # sivri ayraçlı bölüm: zemin sırayla A/B, ayraç önceki zeminden
-#     function bolum(sr, s, yr, d) { z0 = sira++ % 2 ? "#44475a" : "#343746"; out = out sprintf("#[fg=%s,bg=%s]#[fg=%s,bg=%s] %s #[fg=%s]%s ", z0, onceki, sr, z0, s, yr, d); onceki = z0 }
+#     function bolum(sr, s, yr, d) { z0 = sira++ % 2 ? "#444444" : "#333333"; out = out sprintf("#[fg=%s,bg=%s]#[fg=%s,bg=%s] %s #[fg=%s]%s ", z0, onceki, sr, z0, s, yr, d); onceki = z0 }
 #     function ekle(sr, s, yr, y) { m++; SR[m] = sr; S[m] = s; YR[m] = yr; Y[m] = y }
 #     FILENAME == durum { pu = $1; pt = $2; pi = $3; pz = $4; pcpu = $5; next }
 #     FILENAME == "/proc/uptime" { z = $1 + 0; next }
@@ -197,7 +197,7 @@ set -g @fzf-url-history-limit '2000'
 #       acik = gun ? sprintf("%dg %dsa", gun, sa) : sa ? sprintf("%dsa %ddk", sa, dk) : sprintf("%ddk", dk)
 #       # 80 sütundan darda şerit yalnız dizin ve makinedir (status-right); 80–119 arası onlarsız, boş zeminden başlar
 #       if (genis < 80) exit
-#       onceki = genis >= 120 ? "#44475a" : "default"; sira = 0
+#       onceki = genis >= 120 ? "#444444" : "default"; sira = 0
 #       ekle(renk(cpu), "", yazi(cpu), sprintf("%d%%", cpu))
 #       ekle(renk(ram), "", yazi(ram), sprintf("%d%%", ram))
 #       ekle(renk(disk), "", yazi(disk), disk "%")
@@ -205,13 +205,13 @@ set -g @fzf-url-history-limit '2000'
 #         split(pil, p, " "); y = p[1] + 0; durumu = p[2]
 #         pr = y >= 50 ? "#50fa7b" : y >= 20 ? "#f1fa8c" : "#ff5555"
 #         ps = durumu == "Charging" || durumu == "Full" ? "" : durumu == "Not_charging" ? "" : y >= 90 ? "" : y >= 60 ? "" : y >= 40 ? "" : y >= 15 ? "" : ""
-#         ekle(pr, ps, y < 20 ? "#ff5555" : "#f8f8f2", y "%")
+#         ekle(pr, ps, y < 20 ? "#ff5555" : "#ebebeb", y "%")
 #       }
-#       ekle("#8acefb", "", "#f8f8f2", acik)
+#       ekle("#78aae6", "", "#ebebeb", acik)
 #       # Sığmayan sondan düşer (açık kalma, pil, disk, bellek, işlemci); bölüm 5 sütun + yazısı, saat 19, 1 pay
 #       yer = genis - dolu - (genis >= 120 ? dizin : 0) - 20
 #       for (i = 1; i <= m; i++) { yer -= 5 + length(Y[i]); if (yer < 0) break; bolum(SR[i], S[i], YR[i], Y[i]) }
-#       printf "%s#[fg=#8acefb,bg=%s]#[fg=#282a36,bg=#8acefb,bold]  %s ", out, onceki, saat
+#       printf "%s#[fg=#78aae6,bg=%s]#[fg=#242424,bg=#78aae6,bold]  %s ", out, onceki, saat
 #     }' "$durum" /proc/uptime "$cg" /proc/stat /proc/meminfo
 # }
 #

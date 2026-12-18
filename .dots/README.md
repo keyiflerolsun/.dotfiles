@@ -70,12 +70,14 @@ Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, do
 
 | Dosya | Ne |
 |---|---|
-| `.config/kdeglobals`, `kwinrc`, `kglobalshortcutsrc`, `plasma-…appletsrc` | KDE Plasma: tema, pencere yöneticisi, kısayollar, panel |
-| `.config/konsolerc`, `yakuakerc`, `dolphinrc`, `.local/share/konsole` | terminal, açılır terminal, dosya yöneticisi |
+| `.config/kdeglobals`, `kwinrc`, `kglobalshortcutsrc`, `kcminputrc`, `plasma-…appletsrc`, `plasmashellrc` | KDE Plasma: tema, pencere yöneticisi, kısayollar, imleç ve klavye, panel ve panel görünümü |
+| `.config/kdedefaults`, `plasmarc`, `ksplashrc`, `Kvantum/Kekik`, `.local/share/{aurorae/themes,color-schemes}/Kekik*` | Kekik teması (WhiteSur-dark tabanlı, GPL-3.0): Genel Tema varsayılanları, pencere dekorasyonu, renk, saydam Kvantum |
+| `.config/konsolerc`, `yakuakerc`, `dolphinrc`, `kiorc`, `.local/share/{konsole,yakuake/skins/Kekik}` | terminal (Kekik renk şeması), açılır terminal (Kekik görünümü), dosya yöneticisi (silme ve çöp onayları) |
 | `.config/Code/User` | VS Code ayarları ve kısayolları |
 | `.config/mpv`, `easyeffects`, `fontconfig` | oynatıcı (uosc arayüzü), ses düzeltme, renkli emoji önceliği |
 | `.config/espanso` | metin genişletme (kişisel eşleme dosyaları depoya girmez) |
-| `.local/share/wallpapers`, `plasma` | duvar kâğıdı ve görünüm |
+| `.local/share/plasma`, `wallpapers/Kekik`, `icons/hicolor`, `.config/kscreenlockerrc` | Kekik Plasma stili, Genel Teması (açılış ve çıkış ekranı), duvar kâğıdı, kilit ekranı, başlatıcı simgesi; panel eklentileri |
+| `.themes/Kekik` | Kekik GTK teması (WhiteSur-Dark tabanlı, MIT): GTK 3 ve 4 uygulamaları |
 | `.gdbinit` | GDB dashboard |
 | `.local/bin` | `py_format`, `go_format` (biçimlendirici), `colorgrind` (renkli valgrind), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
 | `opt-zapret-config` | zapret (DPI aşma) ayarı |

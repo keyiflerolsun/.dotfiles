@@ -8,6 +8,7 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 |---|---|
 | `Sunucu.sh`, `CachyKDE.sh`, `WSL.sh`, `Termux.sh` | Sisteme göre ilk kurulum |
 | `Kabuk.sh` | Yalnız zsh, tmux, Vim (kurulumlar da çağırır) |
+| `KDE.sh` | Yalnız Kekik KDE: tema, panel, kısayollar |
 | `Esitle.sh` | Kurulu sunucuları depoyla eşitler |
 | [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar |
 | [`for_proxmox/`](for_proxmox/README.md) | Proxmox rehberi ve node betikleri |
@@ -21,6 +22,7 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 | Masaüstü kur (CachyOS KDE) | `bash CachyKDE.sh` |
 | WSL kur (Debian) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/WSL.sh \| bash` |
 | Termux kur (F-Droid) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Termux.sh \| bash` |
+| Herhangi bir KDE'ye Kekik temasını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/KDE.sh \| bash` |
 | Yalnız kabuk ayarlarını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh \| bash` |
 | Sunucuyla farkı gör (`-y` uygular) | `./Esitle.sh <sunucu>` |
 | Kurulumdan sonra Tailscale'e gir | `sudo tailscale up --ssh` |

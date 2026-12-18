@@ -6,9 +6,32 @@ Id_4=ced1b166-f53d-45dc-93bb-236bb7e6eb73
 Number=4
 Rows=2
 
+[Effect-better-blur-dx]
+BlurDecorations=true
+BlurDocks=true
+BlurMatching=true
+BlurMenus=true
+BlurNonMatching=false
+BlurStrength=10
+CornerRadius=12
+NoiseStrength=0
+RefractionCornerRadius=12
+RefractionEdgeSize=14
+RefractionMode=0
+RefractionNormalPow=2
+RefractionRGBFringing=2
+RefractionStrength=8
+RefractionTextureRepeatMode=0
+WindowClasses=dolphin\norg.kde.dolphin\nsystemsettings\norg.kde.systemsettings\nkate\norg.kde.kate\nkonsole\norg.kde.konsole\nark\norg.kde.ark\ngwenview\norg.kde.gwenview\nkwrite\norg.kde.kwrite\nspectacle\norg.kde.spectacle\nplasma-discover\norg.kde.discover\nokular\norg.kde.okular
+
 [NightColor]
 Active=true
 NightTemperature=3500
+
+[Plugins]
+better_blur_dxEnabled=true
+blurEnabled=false
+contrastEnabled=true
 
 [Tiling][a95b3c4f-7f3b-4a99-8349-6dc9cdc61f22][]
 padding=4
@@ -83,4 +106,3 @@ Scale=1
 [org.kde.kdecoration2]
 ButtonsOnLeft=ME
 ButtonsOnRight=IAX
-library=org.kde.kwin.aurorae.v2
