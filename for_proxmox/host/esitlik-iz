@@ -24,7 +24,9 @@ def komut(*args, sure=60):
 
 
 def basarisiz(cikti):
-    return [s.split()[0] for s in cikti.splitlines() if s.strip()]
+    # Oturum kapsamı (session-*.scope) hizmet değil: çok kısa SSH komutunda süreç, logind onu kapsama taşımadan biter ve kapsam
+    # "resources" sonucuyla başarısız kalır (CT'de haftada ~2). Düzeltilecek bir şey göstermez, sayılmaz
+    return [b for b in (s.split()[0] for s in cikti.splitlines() if s.strip()) if not (b.startswith("session-") and b.endswith(".scope"))]
 
 
 def ozet(yollar):
