@@ -1,0 +1,53 @@
+# Zapret configuration for CachyOS (Turk Telekom + Tailscale safe)
+# Installed at /opt/zapret/config
+
+FWTYPE=nftables
+
+SET_MAXELEM=522288
+IPSET_OPT="hashsize 262144 maxelem $SET_MAXELEM"
+IP2NET_OPT4="--prefix-length=22-30 --v4-threshold=3/4"
+IP2NET_OPT6="--prefix-length=56-64 --v6-threshold=5"
+
+AUTOHOSTLIST_RETRANS_THRESHOLD=3
+AUTOHOSTLIST_FAIL_THRESHOLD=3
+AUTOHOSTLIST_FAIL_TIME=60
+AUTOHOSTLIST_DEBUGLOG=0
+
+MDIG_THREADS=30
+GZIP_LISTS=1
+
+DESYNC_MARK=0x40000000
+DESYNC_MARK_POSTNAT=0x20000000
+
+TPWS_SOCKS_ENABLE=0
+TPWS_ENABLE=0
+
+NFQWS_ENABLE=1
+NFQWS_PORTS_TCP=80,443
+NFQWS_PORTS_UDP=443,50000-65535
+NFQWS_TCP_PKT_OUT=$((6+$AUTOHOSTLIST_RETRANS_THRESHOLD))
+NFQWS_TCP_PKT_IN=3
+NFQWS_UDP_PKT_OUT=$((6+$AUTOHOSTLIST_RETRANS_THRESHOLD))
+NFQWS_UDP_PKT_IN=0
+
+# Turk Telekom DPI bypass strategy (HTTP + HTTPS + QUIC + Discord Voice)
+# Tailscale domains are explicitly excluded via hosts-user-exclude.txt (/opt/zapret/ipset/zapret-hosts-user-exclude.txt)
+# autottl=2 drops fake packets 2 hops before destination so CDNs never see the fake ClientHello
+NFQWS_OPT="
+--filter-tcp=80 --hostlist-exclude=/opt/zapret/ipset/zapret-hosts-user-exclude.txt --dpi-desync=fake,multisplit --dpi-desync-split-pos=method+2 --dpi-desync-fooling=md5sig --dpi-desync-autottl=2 <HOSTLIST> --new
+--filter-tcp=443 --hostlist-exclude=/opt/zapret/ipset/zapret-hosts-user-exclude.txt --dpi-desync=fake,multisplit --dpi-desync-split-pos=1,midsld --dpi-desync-fooling=md5sig --dpi-desync-autottl=2 --dpi-desync-fake-tls=/opt/zapret/files/fake/tls_clienthello_www_google_com.bin <HOSTLIST> --new
+--filter-udp=443 --hostlist-exclude=/opt/zapret/ipset/zapret-hosts-user-exclude.txt --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=/opt/zapret/files/fake/quic_initial_www_google_com.bin <HOSTLIST_NOAUTO> --new
+--filter-udp=50000-65535 --filter-l7=discord --dpi-desync=fake --dpi-desync-repeats=6
+"
+
+# none: applies to all traffic on IFACE_WAN except hostlist-exclude
+MODE_FILTER=none
+
+FLOWOFFLOAD=donttouch
+
+# Only apply to physical internet interfaces (ignores tailscale0 and docker0)
+IFACE_WAN="wlan0 enp0s31f6"
+
+INIT_APPLY_FW=1
+DISABLE_IPV6=0
+FILTER_TTL_EXPIRED_ICMP=1

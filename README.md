@@ -36,7 +36,7 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 | `for_sstpc/sstpc.sh` | SSTP VPN: `sstpc.sh KULLANICI SIFRE DOMAIN` |
 | `for_Brave/ublock.txt` | uBlock Origin ayar yedeği |
 | `for_windows/*.reg` | Defender kapat/aç, "Terminalde aç" menüsü |
-| [`zapret.md`](zapret.md) | Keenetic router'a zapret (DPI aşma) |
+| [`for_zapret/`](for_zapret/README.md) | Zapret (DPI aşma): CachyOS ve Keenetic router |
 | `ping.sh` | Servis ve oyun sunucularına gecikme tablosu |
 | `pyCacheTemizleyici.sh` | Alt dizinlerdeki `__pycache__`'leri siler |
 | `scrcpy_baslat.sh` | Telefonu kablosuz adb ile scrcpy'de açar |

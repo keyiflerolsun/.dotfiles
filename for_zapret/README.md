@@ -1,9 +1,33 @@
-# Zapret (Keenetic router)
+# Zapret
 
-Zapret, internet sağlayıcısının DPI ile yaptığı site engellerini paketleri bölerek aşar. Bu belge onu Keenetic router'a Entware
-(OPKG) üstüne kurar; ayar dosyası `.dots/opt-zapret-config`.
+Zapret, internet sağlayıcısının DPI ile yaptığı site engellerini paketleri bölerek aşar.
 
-## Kurulum
+## Ne nerede
+
+| Yer | Ne |
+|---|---|
+| `cachyos/` | CachyOS masaüstü: Makefile, kurulum, durum, ortak çıktı stili, ayar, Tailscale istisnası, DNS-over-TLS |
+| `keenetic/config` | Keenetic router ayarı |
+
+## Ne yapmak istiyorsan
+
+| Amaç | Komut |
+|---|---|
+| CachyOS komutlarını gör | `cd cachyos && make` |
+| CachyOS'a kur | `make setup` |
+| Ayarı uygula | `make sync` |
+| Çalışıyor mu, siteler açılıyor mu | `make status` |
+| Strateji ara (engel değişince) | `make blockcheck` |
+| Keenetic router'a kur | aşağıda [Keenetic](#keenetic) |
+
+`make setup` sabit sürümü (`kur.sh` içinde `SURUM`) GitHub'dan indirir, sha256'yı doğrular, `/opt/zapret`'i baştan kurar.
+Sürüm yükseltmede `SURUM` ve `SHA256` birlikte değişir, ardından `make blockcheck`: ayardaki `NFQWS_OPT` bayrakları sürüme bağlı.
+
+## Keenetic
+
+Entware (OPKG) üstüne kurulur; ayar dosyası `keenetic/config`.
+
+### Kurulum
 
 1. [OPKG kurucusunu](http://bin.entware.net/mipssf-k3.4/installer/EN_mips-installer.tar.gz) router'ın belleğindeki `install`
    klasörüne koy. Telnet'le bağlanıp diski OPKG'ye ver:
@@ -48,12 +72,12 @@ Zapret, internet sağlayıcısının DPI ile yaptığı site engellerini paketle
    /opt/zapret/init.d/sysv/zapret start
    ```
 
-## Ayar
+### Ayar
 
-Ayar dosyasının tamamı bu depoda `.dots/opt-zapret-config`. Router'da `/opt/zapret/config` yerine konur, sonra servis yeniden
+Ayar dosyasının tamamı bu depoda `keenetic/config`. Router'da `/opt/zapret/config` yerine konur, sonra servis yeniden
 başlatılır: `/opt/zapret/init.d/sysv/zapret restart`.
 
-## OPKG'yi kaldırma
+### OPKG'yi kaldırma
 
 Telnet'le bağlan:
 

@@ -95,7 +95,7 @@ sudo chsh -s /usr/bin/zsh "$USER"
 # * /etc ev dizinine kopyalanmaz; NetworkManager bağlantıları makineye özgüdür, kopyalanmaz
 DOTS=$(mktemp -d)
 git clone --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$DOTS"
-rsync -a --exclude=/etc --exclude=/opt-zapret-config "$DOTS/.dots/" ~/
+rsync -a --exclude=/etc "$DOTS/.dots/" ~/
 # * tlp.conf bu cihaz (ThinkPad T14 Gen 5) için yazıldı; Batarya Optimizasyonu'nda kurulan TLP'ye uygulanır
 sudo cp "$DOTS/.dots/etc/tlp.conf" /etc/tlp.conf
 sudo rm -f /etc/tlp.conf.pacnew
