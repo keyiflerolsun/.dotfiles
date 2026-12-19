@@ -1,3 +1,4 @@
 tailscale.com
 tailscale.io
 ts.net
+turktelekom.com.tr
