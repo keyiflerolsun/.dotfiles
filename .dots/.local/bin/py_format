@@ -852,7 +852,7 @@ def space_inline_dict_colons(lines):
 
 
 def align_wrapper_dicts(lines):
-    """Ardışık tek-anahtarlı sarmalayıcı sözlük satırlarını hizalar.
+    """Ardışık tek-anahtarlı wrapper sözlük satırlarını hizalar.
 
     {"nickname" : {...}},
     {"name"     : {...}},
@@ -872,7 +872,7 @@ def align_wrapper_dicts(lines):
             rows.append(m.groups())
         if len({r[0] for r in rows}) > 1:
             return current_block
-        # Yalnızca değeri iç içe kap olan sarmalayıcıları hizala (düz {"a": 1} atlanır)
+        # Yalnızca değeri iç içe container olan wrapper'ları hizala (düz {"a": 1} atlanır)
         if not any(("{" in r[2] or "[" in r[2]) for r in rows):
             return current_block
         width = max(len(r[1]) for r in rows)
@@ -1113,7 +1113,7 @@ def lint_warnings(file_path, lines, unused, pyflakes_msgs=None):
     if lazy_lnos:
         print(f"      fonksiyon içi (lazy) import → dosya başına taşı; kasıtlıysa satıra `# noqa: lazy — <neden>` ekle (gerekçe zorunlu) → satır {', '.join(map(str, lazy_lnos))}")
     if typing_lnos:
-        print(f"      `from typing import` eski takma ad → modern sözdizimi (str | None, list[dict], collections.abc) → satır {', '.join(map(str, typing_lnos))}")
+        print(f"      `from typing import` eski alias → modern sözdizimi (str | None, list[dict], collections.abc) → satır {', '.join(map(str, typing_lnos))}")
     if pyflakes_msgs:
         by_text = {}
         for msg in pyflakes_msgs:
@@ -1204,7 +1204,7 @@ def file_unused(file_path, processed):
 
 
 def syntax_error(file_path):
-    """Dosya Python olarak ayrışmıyorsa "<dosya>:<satır>: sözdizimi hatası: <ileti>" döner, ayrışıyorsa None.
+    """Dosya Python olarak ayrışmıyorsa "<dosya>:<satır>: sözdizimi hatası: <mesaj>" döner, ayrışıyorsa None.
 
     Satır satır kurallar yarım kaynakta (kapanmamış docstring, açık parantez) kodu metin sanıp dosyayı bozuyordu; bozuk dosyaya
     dokunulmaz. UTF-8 olmayan bayt da ayrışmaz sayılır (UnicodeDecodeError bir ValueError).
@@ -1222,7 +1222,7 @@ def syntax_error(file_path):
 
 
 def processed_file(file_path, check):
-    """Bir dosyanın bütün işi, süreç havuzunda koşar: (işlenmiş satırlar, değişti mi, kullanılmayan import'lar, sözdizimi hatası)."""
+    """Bir dosyanın bütün işi, process pool'da koşar: (işlenmiş satırlar, değişti mi, kullanılmayan import'lar, sözdizimi hatası)."""
     if error := syntax_error(file_path):
         return [], False, [], error
     processed, changed = format_python_file(file_path, check)
@@ -1240,7 +1240,7 @@ def check_failures(file_path, unused, pyflakes_msgs):
 
 
 def _git_ignored(paths):
-    """git check-ignore ile yok sayılan yolları küme olarak döndürür (git yok / repo değilse boş)."""
+    """git check-ignore ile yok sayılan yolları set olarak döndürür (git yok / repo değilse boş)."""
     if not paths:
         return set()
     try:
@@ -1258,7 +1258,7 @@ def _git_ignored(paths):
 def process_path(path, check=False):
     """Verilen yolu dosya mı dizin mi otomatik algılayıp formatlar (`check`: yazmadan denetler); `--check` hata sayısını döner.
 
-    Dosyalar süreç havuzunda (çekirdek başına) işlenir, pyflakes aynı anda TEK toplu çağrıyla koşar (dosya başına ayrı `uvx`
+    Dosyalar process pool'da (çekirdek başına) işlenir, pyflakes aynı anda TEK toplu çağrıyla koşar (dosya başına ayrı `uvx`
     süreci açmak yavaştı). KararWeb'de 1.277 dosyada `--check` sıralı 11,6 sn sürüyordu: süre tek çekirdekte tokenize ve ast
     yürüyüşündeydi, pyflakes 2,4 sn.
     """
@@ -1279,7 +1279,7 @@ def process_path(path, check=False):
         print(f"Hatalı yol: {path}")
         return 1
 
-    # forkserver: pyflakes iş parçacığı subprocess başlatırken fork edilen işçi kuyruk kilidinde sonsuza dek bekliyordu
+    # forkserver: pyflakes thread subprocess başlatırken fork edilen işçi kuyruk kilidinde sonsuza dek bekliyordu
     # (Python 3.12'nin varsayılanı fork; 3.14 varsayılanı forkserver olduğundan yalnız eski Python'da görülür).
     with ThreadPoolExecutor(1) as flakes, ProcessPoolExecutor(mp_context=multiprocessing.get_context("forkserver")) as pool:
         # pyflakes biçimlemeden önce koşar: --check'te dosya değişmez; biçimlemede yalnız boşluk değişir, satır numarası kayabilir

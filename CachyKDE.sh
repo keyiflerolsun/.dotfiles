@@ -95,17 +95,19 @@ sudo chsh -s /usr/bin/zsh "$USER"
 # * /etc ev dizinine kopyalanmaz; NetworkManager bağlantıları makineye özgüdür, kopyalanmaz
 DOTS=$(mktemp -d)
 git clone --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$DOTS"
-rsync -a --exclude=/etc "$DOTS/.dots/" ~/
+# * İçeriği değişen dosyaların eski hâli ev dizininde dotfiles-yedek-* altına alınır (KDE.sh'nin yedeği bu kopyadan sonra kalırdı)
+rsync -ac --exclude=/etc --backup --backup-dir="$HOME/dotfiles-yedek-$(date +%Y%m%d-%H%M%S)" "$DOTS/.dots/" ~/
+# * EasyEffects ön ayarları kernel dosyasını tam yolla ister
+sed -i "s#/home/keyiflerolsun#$HOME#g" ~/.config/easyeffects/output/*.json
 # * tlp.conf bu cihaz (ThinkPad T14 Gen 5) için yazıldı; Batarya Optimizasyonu'nda kurulan TLP'ye uygulanır
 sudo cp "$DOTS/.dots/etc/tlp.conf" /etc/tlp.conf
 sudo rm -f /etc/tlp.conf.pacnew
 sudo tlp start
 # * Oh My Zsh ve eklentileri, Vim eklentileri, dil sunucusu, git (ortak betik; kabuk dotfile'larını da aynı içerikle yazar)
 bash "$DOTS/Kabuk.sh"
-# * Kekik KDE: tema paketleri, panel ve kısayollar (ortak betik; dağıtımdan bağımsız)
+# * Kekik KDE: tema paketleri, yazı tipi önbelleği, panel ve kısayollar (ortak betik; dağıtımdan bağımsız)
 bash "$DOTS/KDE.sh"
 rm -rf "$DOTS"
-fc-cache -f
 
 # ? Espanso (yapılandırma dotfiles'tan geldi)
 espanso service register

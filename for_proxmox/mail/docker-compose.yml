@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     # Sırlar Stalwart'ta değer değil ortam değişkeni adıyla tutulur (CLOUDFLARE_TOKEN: DNS ve ACME)
     env_file: .env
-    # Port yayınlama kaynak IP'yi Docker ağ geçidine çevirir; aktarıcı güvenilir ağda tanınmaz, PROXY başlığı
+    # Port yayınlama kaynak IP'yi Docker gateway'ine çevirir; aktarıcı güvenilir ağda tanınmaz, PROXY başlığı
     # okunmaz. Host ağında dinleyiciler doğrudan CT'nin arayüzlerindedir (25, 465, 587, 993, 8080).
     network_mode: host
     # Docker servisi uid 2000 ile çalışır; ilk kurulumdan önce: chown 2000:2000 etc data

@@ -11,7 +11,7 @@ TS_IP=$(tailscale ip -4)
 echo 'net.ipv4.ip_nonlocal_bind = 1' > /etc/sysctl.d/90-hawser.conf
 sysctl -q -p /etc/sysctl.d/90-hawser.conf
 
-# Eski Docker servisinin yığın birimi (Dockhand'den kurulan yığınlar) korunur
+# Eski Docker servisinin stack birimi (Dockhand'den kurulan stack'ler) korunur
 stacks=$(docker inspect hawser --format '{{range .Mounts}}{{if eq .Destination "/data/stacks"}}{{.Name}}{{end}}{{end}}' 2>/dev/null || true)
 docker rm -f hawser >/dev/null 2>&1 || true
 docker run -d --name hawser --restart unless-stopped \

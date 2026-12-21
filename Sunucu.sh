@@ -57,7 +57,7 @@ curl -fsSL https://tailscale.com/install.sh | sh
 # ? Beszel ajanı: anahtar ve token hub'a özgü, repoya yazılmaz
 # * Hub'da "Sistem ekle" komutunu kopyalayıp çalıştırın (curl -sL https://get.beszel.dev -o /tmp/install-agent.sh …)
 
-# ? uv (pip kullanılmıyor; yt/mp3 takma adları uvx ile çalışır)
+# ? uv (pip kullanılmıyor; yt/mp3 alias'ları uvx ile çalışır)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 # ~/.local/bin/uv tool install nvitop
 # ~/.local/bin/uv tool install bpython

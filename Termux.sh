@@ -21,7 +21,7 @@ apt install fastfetch tmux fzf fd bat zoxide jq ffmpeg -y
 apt install vim ripgrep micro -y
 # * Diller
 apt install ruby rust python uv -y
-# * Derleme araç zinciri ve yerel kütüphaneler (Termux'ta tekerleği olmayan Python paketleri kaynaktan derlenir)
+# * Derleme araç zinciri ve yerel kütüphaneler (Termux'ta wheel'i olmayan Python paketleri kaynaktan derlenir)
 pkg install build-essential clang make pkg-config -y
 pkg install libffi libxslt libxml2 libcrypt -y
 pkg install libgmp libmpc libmpfr -y

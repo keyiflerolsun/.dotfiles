@@ -1,5 +1,9 @@
 [Keyboard]
 NumLock=0
 
+[Libinput][2][10][TPPS/2 Elan TrackPoint]
+PointerAcceleration=-0.400
+PointerAccelerationProfile=2
+
 [Mouse]
 cursorTheme=capitaine-cursors

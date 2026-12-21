@@ -1,0 +1,14 @@
+[Desktop Entry]
+Categories=Qt;KDE;System;TerminalEmulator;
+Comment[tr_TR]=KDE Konsole teknolojisi üzerine kurulu, yukarıdan aşağı açılabilen bir uçbirim öykünücüsü
+Comment=A drop-down terminal emulator based on KDE Konsole technology.
+DBusActivatable=true
+Exec=yakuake
+GenericName[tr_TR]=Yukarıdan Açılan Uçbirim
+GenericName=Drop-down Terminal
+Icon=yakuake
+Name[tr_TR]=Yakuake
+Name=Yakuake
+StartupNotify=false
+Terminal=false
+Type=Application

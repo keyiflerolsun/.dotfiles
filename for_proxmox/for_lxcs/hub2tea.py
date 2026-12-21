@@ -2,8 +2,8 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
 # GitHub'daki bütün depoları (kişisel + organizasyon) Gitea'ya pull mirror olarak kurar.
-# Eşitlemeyi Gitea kendisi yapar (8 saatte bir); bu betik yalnız eksik aynayı ekler, ayna olmayan
-# eski kopyayı aynaya çevirir ve aynaların uzak adresindeki GitHub token'ını güncel tutar.
+# Eşitlemeyi Gitea kendisi yapar (8 saatte bir); bu betik yalnız eksik mirror'ı ekler, mirror olmayan
+# eski kopyayı mirror'a çevirir ve mirror'ların uzak adresindeki GitHub token'ını güncel tutar.
 # GitHub'da olmayan Gitea depolarına dokunmaz; GITHUB_EXCLUDE'daki sahiplerin depolarını atlar.
 
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +17,7 @@ GH_TOKEN     = os.environ.get("GITHUB_TOKEN", "")
 GT_URL       = os.environ.get("GITEA_URL", "").rstrip("/")
 GT_KULLANICI = os.environ.get("GITEA_USER", "")
 GT_PAROLA    = os.environ.get("GITEA_PASS", "")
-GT_VERI      = Path(os.environ.get("GITEA_DATA", "/nonexistent"))  # Gitea Docker servisinin /data dizininin konaktaki yolu
+GT_VERI      = Path(os.environ.get("GITEA_DATA", "/nonexistent"))  # Gitea Docker servisinin /data dizininin host'taki yolu
 GT_DOCKER    = os.environ.get("GITEA_CONTAINER", "gitea")
 HARIC        = {ad.strip().lower() for ad in os.environ.get("GITHUB_EXCLUDE", "").split(",") if ad.strip()}  # eşitlenmeyecek sahipler ya da sahip/depo
 GH_BASLIK    = {"Authorization": f"token {GH_TOKEN}", "Accept": "application/vnd.github+json"}
@@ -66,7 +66,7 @@ def organizasyon_hazirla(ad: str):
         govde["description"] = veri.get("description") or ""
         govde["visibility"]  = "public" if veri.get("public_repos", 0) > 0 else "private"
     durum, veri = gt("POST", "/orgs", govde)
-    if durum not in (201, 422):  # 422: aynı anda başka iş parçacığı oluşturdu
+    if durum not in (201, 422):  # 422: aynı anda başka thread oluşturdu
         raise RuntimeError(f"organizasyon {ad}: {durum} {veri}")
 
 
@@ -91,7 +91,7 @@ def ayna_kur(depo: dict, sahip: str):
 
 
 def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
-    """Aynanın uzak adresindeki token eskiyse yenisini yazar; değişiklik olduysa True."""
+    """Mirror'ın uzak adresindeki token eskiyse yenisini yazar; değişiklik olduysa True."""
     yapilandirma = GT_VERI / "git" / "repositories" / sahip.lower() / f"{ad.lower()}.git" / "config"
     okuyucu      = configparser.ConfigParser(strict=False, interpolation=None)
     okuyucu.read(yapilandirma)
@@ -101,7 +101,7 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
         return False
     if not dene:
         yeni = parca._replace(netloc=f"{parca.username}:{GH_TOKEN}@{parca.hostname}").geturl()
-        # Docker servisinin içinden git kullanıcısıyla yazılır; konaktan yazmak dosya sahibini root yapar.
+        # Docker servisinin içinden git kullanıcısıyla yazılır; host'tan yazmak dosya sahibini root yapar.
         subprocess.run(
             [
                 "docker",

@@ -47,7 +47,7 @@ set -g clock-mode-colour "#78aae6"
 set -g display-panes-active-colour "#ffb86c"
 set -g display-panes-colour "#78aae6"
 
-# Bölme kenarı: etkin mor, kopyalama kipinde sarı, eşzamanlı yazmada kırmızı
+# Bölme kenarı: etkin mor, kopyalama modunda sarı, eşzamanlı yazmada kırmızı
 set -g pane-border-style "fg=#444444"
 set -g pane-active-border-style "fg=#{?pane_in_mode,#f1fa8c,#{?synchronize-panes,#ff5555,#78aae6}}"
 
@@ -96,7 +96,7 @@ bind -n M-3 select-window -t :2 \; select-pane -t :2.2
 # Ctrl-l: kabukta ekranı ve geçmişi temizler (oh-my-tmux); Vim'de sağ bölmeye geçiştir, geçmiş silinmez
 bind -n C-l if -F '#{m/r:^(vim?|nvim|view)$,#{pane_current_command}}' { send-keys C-l } { send-keys C-l ; run 'sleep 0.2' ; clear-history }
 
-# Kopyalama kipi: v seçimi başlatır, y panoya kopyalayıp çıkar
+# Kopyalama modu: v seçimi başlatır, y panoya kopyalayıp çıkar
 bind -T copy-mode v send-keys -X begin-selection
 bind -T copy-mode y send-keys -X copy-pipe-and-cancel
 
@@ -122,8 +122,8 @@ set -g @plugin 'tmux-plugins/tmux-continuum'
 set -g @continuum-restore 'off'
 # continuum yalnız bağlı istemci durum çubuğunu çizerken kaydeder (status-right'taki #()): ayrılmış sunucuda hiç kayıt olmaz,
 # reboot sonrası liste boş kalırdı. Ayrılınca ve oturum/pencere yapısı değişince de kaydedilir; aynı içerikli kayıt resurrect'çe
-# silinir. Kapanış kancası (session-closed, window-unlinked) yok: son oturum kapanırken sunucusuz koşan kayıt boş dosya yazardı.
-# Sabit indeks [50]: yapılandırma yeniden okununca kanca çoğalmaz
+# silinir. Kapanış hook'u (session-closed, window-unlinked) yok: son oturum kapanırken sunucusuz koşan kayıt boş dosya yazardı.
+# Sabit indeks [50]: yapılandırma yeniden okununca hook çoğalmaz
 %hidden KAYDET='run-shell -b "test -x ~/.tmux/plugins/tmux-resurrect/scripts/save.sh && ~/.tmux/plugins/tmux-resurrect/scripts/save.sh quiet || true"'
 set-hook -g 'client-detached[50]'    "$KAYDET"
 set-hook -g 'session-created[50]'    "$KAYDET"

@@ -8,7 +8,7 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 |---|---|
 | `Sunucu.sh`, `CachyKDE.sh`, `WSL.sh`, `Termux.sh` | Sisteme göre ilk kurulum |
 | `Kabuk.sh` | Yalnız zsh, tmux, Vim (kurulumlar da çağırır) |
-| `KDE.sh` | Yalnız Kekik KDE: tema, panel, kısayollar |
+| `KDE.sh` | Yalnız Kekik KDE: tema, yazı tipi, panel, kısayollar |
 | `Esitle.sh` | Kurulu sunucuları depoyla eşitler |
 | [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar |
 | [`for_proxmox/`](for_proxmox/README.md) | Proxmox rehberi ve node betikleri |
@@ -32,7 +32,7 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 
 | Yol | Ne |
 |---|---|
-| `for_nginx/nginx.conf` | Yerel uygulamaya ters vekil örneği |
+| `for_nginx/nginx.conf` | Yerel uygulamaya reverse proxy örneği |
 | `for_sstpc/sstpc.sh` | SSTP VPN: `sstpc.sh KULLANICI SIFRE DOMAIN` |
 | `for_Brave/ublock.txt` | uBlock Origin ayar yedeği |
 | `for_windows/*.reg` | Defender kapat/aç, "Terminalde aç" menüsü |

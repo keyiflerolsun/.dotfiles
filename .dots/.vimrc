@@ -23,7 +23,7 @@ Plug 'dracula/vim', { 'as': 'dracula' }                " tmux ile aynı renkler
 Plug 'itchyny/lightline.vim'                          " durum satırı
 Plug 'preservim/nerdtree'
 Plug 'ryanoasis/vim-devicons'                         " ikonlar (Nerd Font); NERDTree'den sonra yüklenmeli
-Plug 'junegunn/fzf', { 'do': './install --bin' }      " fzf.vim'in istediği sürümde ikili (Ubuntu'nunki eski)
+Plug 'junegunn/fzf', { 'do': './install --bin' }      " fzf.vim'in istediği sürümde binary (Ubuntu'nunki eski)
 Plug 'junegunn/fzf.vim'                               " dosya, metin (rg), tampon arama
 Plug 'airblade/vim-gitgutter'                         " satır başında git değişikliği
 Plug 'tpope/vim-fugitive'                             " :Git, durum satırında dal
@@ -55,7 +55,7 @@ set cursorline
 set signcolumn=yes        " git işaretleri gelince metin kaymaz
 set nowrap
 set list listchars=tab:\ \ ,trail:·,nbsp:␣ " tab görünmez (42 tab hizası), satır sonu boşluğu nokta
-set noshowmode            " kip lightline'da
+set noshowmode            " mod lightline'da
 set laststatus=2
 set splitright splitbelow
 " Yardım (boşluk ?, :help) geniş ekranda sağda 80 sütun: kâğıt 78 sütun, kod tam boyda kalır; darda altta.
@@ -145,7 +145,7 @@ nnoremap <leader>t :tabnew<CR>
 nnoremap <leader>v :vsplit<CR>
 nnoremap <leader>q :close<CR>
 " Türkçe Q: İngilizce klavyedeki [ ] ve i'nin yerinde ğ ü ve ı. [ ] AltGr istiyordu (]d hata, ]c git değişikliği), ı'ya basınca
-" hiçbir şey olmuyordu. map özyinelemeli: ü d eklentilerin ]d ]c eşlemesine ulaşsın
+" hiçbir şey olmuyordu. map recursive: ü d eklentilerin ]d ]c mapping'ine ulaşsın
 map ğ [
 map ü ]
 noremap ı i
@@ -177,7 +177,7 @@ autocmd vimrc BufEnter * if winnr('$') == 1 && exists('b:NERDTree') && b:NERDTre
 " ==============================================================================
 " Tanı yalnız gerçek hata: C'de derleme (clangd), Python'da pyflakes (tanımsız ad, kullanılmayan import).
 " Biçem uyarıları (pycodestyle E202, E251 ...) kapalı: hizalı atama stili onları sürekli tetikliyordu.
-" Satır sonuna yazı yok; işaret sütunda, ileti imleç o satırdayken altta; yazarken hiçbiri.
+" Satır sonuna yazı yok; işaret sütunda, mesaj imleç o satırdayken altta; yazarken hiçbiri.
 let g:lsp_settings = {'pylsp-all': {'workspace_config': {'pylsp': {'plugins': {'pycodestyle': {'enabled': v:false}, 'mccabe': {'enabled': v:false}}}}}}
 let g:lsp_diagnostics_virtual_text_enabled = 0
 let g:lsp_diagnostics_echo_cursor = 1

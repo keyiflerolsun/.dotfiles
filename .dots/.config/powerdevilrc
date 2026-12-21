@@ -1,0 +1,11 @@
+[AC][SuspendAndShutdown]
+LidAction=32
+PowerButtonAction=8
+
+[Battery][SuspendAndShutdown]
+LidAction=32
+PowerButtonAction=8
+
+[LowBattery][SuspendAndShutdown]
+LidAction=32
+PowerButtonAction=8

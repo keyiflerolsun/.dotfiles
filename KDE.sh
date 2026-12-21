@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-# Kekik KDE: tema (GTK dahil), panel yerleşimi, kısayollar ve KDE ayarları; dağıtımdan bağımsız (Arch, Debian/Ubuntu, Fedora, openSUSE).
-# Gerekenler: KDE Plasma 6, git, rsync. Değişen ayarların eski hâli ev dizinine kde-yedek-*.tar.gz olarak alınır.
+# Kekik KDE: tema (GTK dahil), yazı tipleri, imleç, panel yerleşimi, kısayollar ve KDE ayarları; dağıtımdan bağımsız (Arch, Debian/Ubuntu, Fedora, openSUSE).
+# Gerekenler: KDE Plasma 6 ve sudo. Değişen ayarların eski hâli ev dizinine kde-yedek-*.tar.gz olarak alınır.
 
 # Yüklemek İçin: `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/KDE.sh | bash`
 
@@ -10,7 +10,10 @@ set -euo pipefail
 
 command -v kwriteconfig6 >/dev/null || { echo "KDE Plasma 6 bulunamadı (kwriteconfig6 yok)" >&2; exit 1; }
 
-# ? Paketler: Kvantum, Papirus, Yakuake; Arch'ta imleç, bulanıklık efekti ve klasör rengi de
+GECICI=$(mktemp -d)
+trap 'rm -rf "$GECICI"' EXIT
+
+# ? Paketler: Kvantum, Papirus, Yakuake; Arch'ta imleç, bulanıklık efekti ve klasör rengi aracı da
 # * Paket adı dağıtıma göre değişir; eksik paket kurulumu durdurmaz, tema o parçada KDE varsayılanına düşer
 if command -v pacman >/dev/null; then
   sudo pacman -S --needed --noconfirm git rsync kvantum papirus-icon-theme capitaine-cursors yakuake appmenu-gtk-module || echo "UYARI: pacman paketleri kurulamadı"
@@ -18,26 +21,26 @@ if command -v pacman >/dev/null; then
     command -v $aur >/dev/null && { $aur -S --needed --noconfirm kwin-effects-better-blur-dx papirus-folders || echo "UYARI: AUR paketleri kurulamadı"; break; }
   done
 elif command -v apt-get >/dev/null; then
-  sudo apt-get update -qq && sudo apt-get install -y git rsync qt6-style-kvantum papirus-icon-theme yakuake appmenu-gtk-module-common appmenu-gtk3-module || echo "UYARI: apt paketleri kurulamadı"
+  sudo apt-get update -qq && sudo apt-get install -y git rsync curl zstd qt6-style-kvantum papirus-icon-theme yakuake appmenu-gtk-module-common appmenu-gtk3-module || echo "UYARI: apt paketleri kurulamadı"
 elif command -v dnf >/dev/null; then
-  sudo dnf install -y git rsync kvantum papirus-icon-theme yakuake || echo "UYARI: dnf paketleri kurulamadı"
+  sudo dnf install -y git rsync curl zstd kvantum papirus-icon-theme yakuake || echo "UYARI: dnf paketleri kurulamadı"
 elif command -v zypper >/dev/null; then
-  sudo zypper -n in git rsync kvantum-qt6 papirus-icon-theme yakuake || echo "UYARI: zypper paketleri kurulamadı"
+  sudo zypper -n in git rsync curl zstd kvantum-qt6 papirus-icon-theme yakuake || echo "UYARI: zypper paketleri kurulamadı"
 else
   echo "UYARI: paket yöneticisi tanınmadı; Kvantum, Papirus ve Yakuake elle kurulmalı"
 fi
 
-# ? Kaynak: depodan koşulursa yanındaki .dots, `curl | bash` ile koşulursa sığ klon
+# ? Kaynak: depodan koşulursa yanındaki .dots, `curl | bash` ile koşulursa shallow clone
 KAYNAK=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)
 if [[ ! -d $KAYNAK/.dots/.local/share/plasma/look-and-feel/Kekik ]]; then
-  KAYNAK=$(mktemp -d)
-  trap 'rm -rf "$KAYNAK"' EXIT
+  KAYNAK=$GECICI/dotfiles
   git clone -q --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$KAYNAK"
 fi
 D=$KAYNAK/.dots
 
 AYAR=(kdedefaults kdeglobals kwinrc kglobalshortcutsrc kcminputrc ksplashrc plasmarc plasmashellrc kscreenlockerrc
-      plasma-org.kde.plasma.desktop-appletsrc konsolerc yakuakerc dolphinrc kiorc Kvantum)
+      plasma-org.kde.plasma.desktop-appletsrc konsolerc yakuakerc dolphinrc kiorc Kvantum fontconfig
+      krunnerrc autostart/org.kde.yakuake.desktop)
 VERI=(color-schemes/Kekik.colors aurorae/themes/Kekik plasma/desktoptheme/Kekik plasma/look-and-feel/Kekik plasma/plasmoids
       wallpapers/Kekik konsole yakuake/skins/Kekik icons/hicolor/scalable/apps/kekik.svg)
 
@@ -59,11 +62,33 @@ fi
 
 # ? Kopya
 mkdir -p ~/.config
-for f in "${AYAR[@]}"; do rsync -a "$D/.config/$f" ~/.config/; done
+for f in "${AYAR[@]}"; do
+  mkdir -p ~/.config/"$(dirname "$f")" && rsync -a "$D/.config/$f" ~/.config/"$(dirname "$f")"/
+done
 for v in "${VERI[@]}"; do
   mkdir -p ~/.local/share/"$(dirname "$v")" && rsync -a "$D/.local/share/$v" ~/.local/share/"$(dirname "$v")"/
 done
 mkdir -p ~/.themes && rsync -a --delete "$D/.themes/Kekik/" ~/.themes/Kekik/
+
+# ? Yazı tipleri: Konsole'un JetBrainsMono Nerd Font'u ve renkli emoji dahil
+mkdir -p ~/.fonts && rsync -a "$D/.fonts/" ~/.fonts/
+fc-cache -f || echo "UYARI: yazı tipi önbelleği yenilenemedi (fc-cache)"
+
+# * Depodaki kullanıcı adı oturumunkiyle değişir: panel başlığının pencere yokken gösterdiği ad ve Konsole profili
+KUL=$(id -un)
+PROFIL=~/.local/share/konsole/$KUL.profile
+if [[ $KUL != keyiflerolsun ]]; then
+  mv ~/.local/share/konsole/keyiflerolsun.profile "$PROFIL"
+  sed -i "s#^Name=keyiflerolsun\$#Name=$KUL#" "$PROFIL"
+  sed -i "s#^DefaultProfile=keyiflerolsun\.profile\$#DefaultProfile=$KUL.profile#" ~/.config/konsolerc
+  sed -i "s#^altTxt=keyiflerolsun\$#altTxt=$KUL#" ~/.config/plasma-org.kde.plasma.desktop-appletsrc
+fi
+
+# * Konsole profili zsh açar; zsh ya da .zshrc yoksa kullanıcının kendi kabuğu yazılır (ayarsız zsh kurulum sihirbazına düşer)
+if [[ ! -x /bin/zsh || ! -f ~/.zshrc ]]; then
+  KABUK=$(getent passwd "$KUL" | cut -d: -f7)
+  sed -i "s#^Command=/bin/zsh\$#Command=${KABUK:-/bin/bash}#" "$PROFIL"
+fi
 
 # * Ayarlardaki ev dizini yolu bu kullanıcınınkiyle değişir; dosyası olmayan duvar kâğıdı Kekik'e düşer
 KEKIK="file://$HOME/.local/share/wallpapers/Kekik/"
@@ -73,6 +98,12 @@ for f in plasma-org.kde.plasma.desktop-appletsrc kscreenlockerrc plasmarc; do
        if (system("test -e \"" p "\"")) { print substr($0,1,i-1) k; next } } { print }' ~/.config/$f > ~/.config/$f.yeni
   mv ~/.config/$f.yeni ~/.config/$f
 done
+
+# * Klasör görünümü indirme dizinini gösterir; adı sistem diline göre değişir (Downloads, İndirilenler), ayarlı değilse Downloads
+INDIRME=$(xdg-user-dir DOWNLOAD 2>/dev/null || true)
+[[ -n $INDIRME && $INDIRME != "$HOME" ]] || INDIRME=$HOME/Downloads
+mkdir -p "$INDIRME"
+sed -i "s#^url=file://$HOME/İndirilenler\$#url=file://$INDIRME#" ~/.config/plasma-org.kde.plasma.desktop-appletsrc
 
 # * better-blur (yalnız AUR) yoksa KWin'in kendi bulanıklığı açılır; yoksa pencereler bulanıksız kalırdı
 if ! compgen -G "/usr/lib*/qt6/plugins/kwin/effects/plugins/better_blur_dx.so" >/dev/null \
@@ -84,9 +115,22 @@ fi
 # * GTK uygulamaları Kekik GTK temasını alır (oturum yoksa da settings.ini'den)
 for v in gtk-3.0 gtk-4.0; do mkdir -p ~/.config/$v && kwriteconfig6 --file ~/.config/$v/settings.ini --group Settings --key gtk-theme-name Kekik; done
 
-# * Papirus klasörleri gri (papirus-folders yalnız kuruluysa)
-command -v papirus-folders >/dev/null && sudo papirus-folders -C grey --theme Papirus-Dark || true
-[[ -d /usr/share/icons/capitaine-cursors ]] || echo "UYARI: capitaine-cursors yok; imleç KDE varsayılanında kalır"
+# * Papirus klasörleri gri; papirus-folders paketi yoksa betiğin kendisi kaynağından koşar
+if [[ -d /usr/share/icons/Papirus-Dark ]]; then
+  PF=$(command -v papirus-folders) || {
+    PF=$GECICI/papirus-folders
+    curl -fsSL https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/master/papirus-folders -o "$PF" || true
+  }
+  sudo bash "$PF" -C grey --theme Papirus-Dark || echo "UYARI: Papirus klasör rengi değiştirilemedi"
+fi
+
+# * Capitaine imleci yalnız Arch'ta paket; ötekilerde aynı (mimariden bağımsız) Arch paketinden ev dizinine açılır
+if [[ ! -d /usr/share/icons/capitaine-cursors && ! -d ~/.local/share/icons/capitaine-cursors ]]; then
+  mkdir -p ~/.local/share/icons
+  { curl -fsSL https://archlinux.org/packages/extra/any/capitaine-cursors/download/ -o "$GECICI/imlec.tar.zst" \
+      && tar --zstd -xf "$GECICI/imlec.tar.zst" -C ~/.local/share/icons --strip-components=3 usr/share/icons/capitaine-cursors
+  } || echo "UYARI: capitaine-cursors kurulamadı; imleç KDE varsayılanında kalır"
+fi
 
 # ? Canlı oturuma uygula
 if (( CANLI )); then

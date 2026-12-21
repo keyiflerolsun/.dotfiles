@@ -30,7 +30,7 @@ done
 vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' -c 'qa!' </dev/null || true
 
 # * fzf: Debian/Ubuntu deposundaki sürüm eski (Ubuntu 24.04 0.44, Debian 13 0.60; tmux-oturum'un ctrl-g'si "unknown action: transform"
-#   verir); vim-plug'ın indirdiği güncel ikili ~/.local/bin'den önce bulunur, PlugUpdate onu güncel tutar
+#   verir); vim-plug'ın indirdiği güncel binary ~/.local/bin'den önce bulunur, PlugUpdate onu güncel tutar
 if [[ -x ~/.vim/plugged/fzf/bin/fzf ]]; then
   mkdir -p ~/.local/bin && ln -sf ~/.vim/plugged/fzf/bin/fzf ~/.local/bin/fzf
 fi
@@ -39,6 +39,9 @@ fi
 (D=~/.local/share/vim-lsp-settings/servers/pylsp-all; mkdir -p $D && cd $D && bash ~/.vim/plugged/vim-lsp-settings/installer/install-pylsp-all.sh) || true
 
 # ? Git
-git config --global user.email "keyiflerolsun@gmail.com"
-git config --global user.name "keyiflerolsun"
+# * Kimlik yalnız ad ve e-postanın ikisi de boşsa yazılır; biri varsa ötekini eklemek iki kişiyi karıştırırdı
+if ! git config --global user.name >/dev/null && ! git config --global user.email >/dev/null; then
+  git config --global user.name "keyiflerolsun"
+  git config --global user.email "keyiflerolsun@gmail.com"
+fi
 git config --global credential.helper "cache --timeout=36000"

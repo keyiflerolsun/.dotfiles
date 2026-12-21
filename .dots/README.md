@@ -38,7 +38,7 @@ fancy-ctrl-z, docker, uv, web-search, command-not-found, colored-man-pages. Geç
 | `tm [dizin]` | dizinin tmux oturumuna geç, yoksa aç; dizin verilmezse fzf ile seçilir |
 | `Ctrl-g` | makinelerdeki tmux oturumlarını listele, bağlan (tmux-oturum) |
 
-Makineye özgü ayarlar (takma adlar, sınırlar) `~/.zshrc.local`'da; ortak `.zshrc` her cihazda aynı kalır.
+Makineye özgü ayarlar (alias'lar, sınırlar) `~/.zshrc.local`'da; ortak `.zshrc` her cihazda aynı kalır.
 
 ## tmux (`.tmux.conf` + `.tmux.conf.local`)
 
@@ -55,7 +55,7 @@ pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekran
 | `a` | yüzen bölme |
 | `g` | oturum seçici (bu makine ve ağdaki makineler) |
 | `v` | ekrandaki bağlantıyı seçip aç |
-| `Enter` / `p` | kopyalama kipi (`v` seç, `y` kopyala) / yapıştır |
+| `Enter` / `p` | kopyalama modu (`v` seç, `y` kopyala) / yapıştır |
 | `Ctrl-s` / `Ctrl-r` | oturum düzenini kaydet / geri yükle (açılışta kendiliğinden yüklenir) |
 | `I` / `u` | eklentileri kur / güncelle |
 
@@ -66,13 +66,16 @@ Prefix'siz: `Alt-1`, `Alt-2`, `Alt-3` pencere ve bölmelere doğrudan geçer.
 Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, dosya ağacı, git ve dil sunucusu. Ayrıntı ve kısayollar:
 [.vim/README.md](.vim/README.md); Vim içinde `boşluk ?` Türkçe kısayol kâğıdını açar.
 
-## Masaüstü (yalnız `CachyKDE.sh`)
+## Masaüstü (`CachyKDE.sh`; KDE, tema, yazı tipi ve `fontconfig` satırları `KDE.sh` ile de)
 
 | Dosya | Ne |
 |---|---|
 | `.config/kdeglobals`, `kwinrc`, `kglobalshortcutsrc`, `kcminputrc`, `plasma-…appletsrc`, `plasmashellrc` | KDE Plasma: tema, pencere yöneticisi, kısayollar, imleç ve klavye, panel ve panel görünümü |
 | `.config/kdedefaults`, `plasmarc`, `ksplashrc`, `Kvantum/Kekik`, `.local/share/{aurorae/themes,color-schemes}/Kekik*` | Kekik teması (WhiteSur-dark tabanlı, GPL-3.0): Genel Tema varsayılanları, pencere dekorasyonu, renk, saydam Kvantum |
 | `.config/konsolerc`, `yakuakerc`, `dolphinrc`, `kiorc`, `.local/share/{konsole,yakuake/skins/Kekik}` | terminal (Kekik renk şeması), açılır terminal (Kekik görünümü), dosya yöneticisi (silme ve çöp onayları) |
+| `battery-eta.sh`, `check-ram.sh` | `batarya` ve `ram` alias'larının betikleri (yalnız `CachyKDE.sh`) |
+| `.config/krunnerrc`, `autostart/org.kde.yakuake.desktop` | arama çubuğu ortada, Yakuake oturumla açılır |
+| `.config/powerdevilrc`, `klipperrc`, `baloofilerc` | kapak ve güç düğmesi, pano geçmişi, dosya dizini kapalı (yalnız `CachyKDE.sh`) |
 | `.config/Code/User` | VS Code ayarları ve kısayolları |
 | `.config/mpv`, `easyeffects`, `fontconfig` | oynatıcı (uosc arayüzü), ses düzeltme, renkli emoji önceliği |
 | `.config/espanso` | metin genişletme (kişisel eşleme dosyaları depoya girmez) |

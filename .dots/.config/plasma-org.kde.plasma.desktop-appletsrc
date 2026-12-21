@@ -445,7 +445,7 @@ plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
 [Containments][208][Wallpaper][org.kde.image][General]
-Image=file:///home/keyiflerolsun/Resimler/volkswagen-van-anime-girl-art-sky-scenery-4k-wallpaper-uhdpaper.com-681@1@k.jpg
+Image=file:///home/keyiflerolsun/.local/share/wallpapers/Kekik/
 SlidePaths=/home/keyiflerolsun/.local/share/wallpapers/,/usr/share/wallpapers/
 
 [Containments][209]
@@ -458,7 +458,7 @@ plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
 [Containments][209][Wallpaper][org.kde.image][General]
-Image=file:///home/keyiflerolsun/Resimler/volkswagen-van-anime-girl-art-sky-scenery-4k-wallpaper-uhdpaper.com-681@1@k.jpg
+Image=file:///home/keyiflerolsun/.local/share/wallpapers/Kekik/
 SlidePaths=/home/keyiflerolsun/.local/share/wallpapers/,/usr/share/wallpapers/
 
 [Containments][210]

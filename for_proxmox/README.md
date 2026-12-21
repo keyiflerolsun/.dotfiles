@@ -10,7 +10,7 @@ yorumda.
 | `pve/` | Node yönetim betikleri: rapor, yedek, güncelleme, disk kotası |
 | `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz` |
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
-| `for_lxcs/` | CT'lere kurulan araçlar: Dockhand ajanı, Gitea aynası, Immich panosu (kurulumu betiğin başında) |
+| `for_lxcs/` | CT'lere kurulan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında) |
 | `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
 | `araclar/` | Bozuk karakter taraması (`karakter_tara.py`) |
 
@@ -22,7 +22,7 @@ yorumda.
 | Betikleri ve dotfile'ları node'lara dağıt | Depo kökünden `./Esitle.sh -y <node>...` |
 | Node raporu al | `/root/pve/vitals.sh` |
 | Docker'lı makineyi Dockhand'e bağla | "Dockhand ajanı" |
-| GitHub depolarını Gitea'ya aynala | "GitHub → Gitea aynası" |
+| GitHub depolarını Gitea'ya mirror'la | "GitHub → Gitea mirror'ı" |
 | Posta sunucusunu kur | `mail/`'de `chown 2000:2000 etc data && docker compose up -d`, sonra web sihirbazı |
 | Sunucuda bozuk karakter ara | `ssh root@<node> 'python3 -I -' < araclar/karakter_tara.py` |
 
@@ -115,9 +115,9 @@ Docker'lı makineyi Dockhand'e bağlar: ajan token ister, yalnız Tailscale'den 
 sudo env HAWSER_TOKEN="$(cat ~/.hawser_token)" bash for_proxmox/for_lxcs/hawser.sh && rm ~/.hawser_token
 ```
 
-## 7. GitHub → Gitea aynası (`for_lxcs/hub2tea.py`)
+## 7. GitHub → Gitea mirror'ı (`for_lxcs/hub2tea.py`)
 
-GitHub'daki bütün depolar Gitea'da pull mirror olarak durur; betik günde bir yeni depoyu ekler ve aynaların token'ını eşitler. Ayar
+GitHub'daki bütün depolar Gitea'da pull mirror olarak durur; betik günde bir yeni depoyu ekler ve mirror'ların token'ını eşitler. Ayar
 `/root/hub2tea.env` (600); anahtarlar betiğin başında.
 
 ```bash

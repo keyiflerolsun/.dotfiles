@@ -103,7 +103,7 @@ try:
             print(f'SKIP:sabit-IP:{net}', flush=True)
             sys.exit(20)
     if len(networks) > 1:
-        # coklu agda baglanma sirasi, DNS ve takma adlar elle incelenmeli
+        # coklu agda baglanma sirasi, DNS ve alias'lar elle incelenmeli
         print('SKIP:coklu-network-manuel-inceleme', flush=True)
         sys.exit(20)
     if host.get('AutoRemove'):

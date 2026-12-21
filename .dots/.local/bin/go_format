@@ -114,7 +114,7 @@ def lint_warnings(file_path, lines):
 
 
 def _git_ignored(paths):
-    """git check-ignore ile yok sayılan yolları küme olarak döndürür (git yok / repo değilse boş)."""
+    """git check-ignore ile yok sayılan yolları set olarak döndürür (git yok / repo değilse boş)."""
     if not paths:
         return set()
     try:

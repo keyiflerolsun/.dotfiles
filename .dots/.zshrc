@@ -163,7 +163,7 @@ tm() {
 ## locale-gen en_US en_US.UTF-8 tr_TR.UTF-8
 ## dpkg-reconfigure locales
 
-# * Makineye özgü ayarlar (sunucu takma adları, ulimit …) ~/.zshrc.local'da; ortak dosya her cihazda aynı kalır
+# * Makineye özgü ayarlar (sunucu alias'ları, ulimit …) ~/.zshrc.local'da; ortak dosya her cihazda aynı kalır
 [[ ! -f ~/.zshrc.local ]] || source ~/.zshrc.local
 
 # * PATH tekrarsız: iç içe kabukta (tmux, zsh içinde zsh)

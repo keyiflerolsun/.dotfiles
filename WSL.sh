@@ -22,7 +22,7 @@ sudo apt install -y python3-dev python3-venv python3-tk
 # * Ruby ve derleyici (colorls için; libncurses5-dev Debian 13'te yok, colorls'a yalnız derleyici gerekir)
 sudo apt install -y ruby ruby-dev build-essential
 
-# ? uv (pip kullanılmıyor; yt/mp3 takma adları uvx ile çalışır)
+# ? uv (pip kullanılmıyor; yt/mp3 alias'ları uvx ile çalışır)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # ? fd: Debian'daki fdfind adını fd olarak bağla
