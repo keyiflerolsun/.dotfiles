@@ -20,10 +20,10 @@ shell: ## Yalnız zsh, tmux ve Vim ayarları
 	@bash Kabuk.sh
 
 ##@ SUNUCU
-diff: ## Sunucuyla farkı gösterir: make diff host=<sunucu>
+diff: ## Eklenti, uv ve sunucu farkını gösterir: make diff [host=<sunucu>]
 	@./Esitle.sh $(host)
 
-sync: ## Farkı sunucuya yazar: make sync host=<sunucu>
+sync: ## Eklentileri ve uv'yi günceller, farkı sunucuya yazar: make sync [host=<sunucu>]
 	@./Esitle.sh -y $(host)
 
 ##@ ARAÇLAR

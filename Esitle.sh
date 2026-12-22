@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sunuculardaki kabuk dotfile'larını bu depoyla eşitler; Proxmox node'unda /root/pve, smart-iz, kesinti-izle, esitlik-iz ve çalışan CT'ler de.
-# Kullanım: ./Esitle.sh [-y] <sunucu>...   (-y olmadan yalnız farkı gösterir, hiçbir şey yazmaz)
+# Kullanım: ./Esitle.sh [-y] [sunucu]...   (sunucu verilmezse yalnız bu makine; -y olmadan yalnız farkı gösterir, hiçbir şey yazmaz)
 # CT'lere ssh gerekmez: node üzerinden `pct exec` ile yazılır. Oh My Zsh kurulmamış makine ve CT (bilerek sade) atlanır.
+# Bu makinede ve sunucularda zsh, tmux ve Vim eklentileriyle uv de güncellenir.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 source .dots/.local/lib/KekikStil.sh
@@ -9,9 +10,6 @@ source .dots/.local/lib/KekikStil.sh
 UYGULA=0
 [[ ${1:-} == -y ]] && {
     UYGULA=1; shift
-}
-(($#)) || {
-    sed -n '3p' "$0" | sed 's/^# //'; exit 1
 }
 
 # Liste kurulumla aynı: Kabuk.sh'taki DOTS satırı
@@ -40,6 +38,54 @@ dots() {
     fi
 }
 
+# Eklentiler (Oh My Zsh, tmux, Vim) ve uv: UYGULA=0 geride olanı yazar, 1 günceller; "!" satırı güncellenemeyendir. Yalnız ileri sarar,
+# yerel değişiklik ezilmez. Bağlantı olan eklenti geliştirme kopyasıdır, atlanır. Kurucuyla gelmeyen uv kendini güncelleyemez, atlanır
+ARACLAR=$(
+    cat << 'BETIK'
+[ "$(id -u)" = 0 ] && export HOME=/root
+export PATH="$HOME/.local/bin:$PATH" TERM="${TERM:-xterm-256color}"
+[ -d ~/.oh-my-zsh ] || exit 3
+depolar=$(for d in ~/.oh-my-zsh ~/.oh-my-zsh/custom/plugins/* ~/.tmux/plugins/* ~/.vim/plugged/*; do [ -e "$d/.git" ] && [ ! -L "$d" ] && echo "$d"; done)
+# Birlikte indirilir: sırayla makine başına ~16 sn sürüyordu
+for d in $depolar; do git -C "$d" fetch -q 2> /dev/null < /dev/null || echo "! ${d##*/}" & done
+wait
+vim=
+for d in $depolar; do
+    [ "$(git -C "$d" rev-parse HEAD)" != "$(git -C "$d" rev-parse '@{u}' 2> /dev/null)" ] || continue
+    case $d in */.vim/*) vim=1 ;; *) [ "$UYGULA" = 0 ] || git -C "$d" merge -q --ff-only '@{u}' > /dev/null 2>&1 || printf '! ' ;; esac
+    echo "${d##*/}"
+done
+[ "$UYGULA$vim" != 11 ] || timeout 300 vim -N -u ~/.vimrc -es -i NONE -c 'PlugUpdate --sync' -c 'qa!' > /dev/null 2>&1 < /dev/null || echo "! Vim eklentileri"
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/uv/uv-receipt.json" ]; then
+    once=$(uv --version)
+    if [ "$UYGULA" = 1 ]; then
+        uv self update -q 2> /dev/null || echo "! uv"
+        [ "$once" = "$(uv --version)" ] || echo uv
+    else
+        uv self update --dry-run 2>&1 | grep -qi 'would update' && echo uv
+    fi
+fi
+exit 0
+BETIK
+)
+
+# araclar <hedefte komut koşturan önek>
+araclar() {
+    local cikti kod=0
+    cikti=$("$@" env UYGULA=$UYGULA bash -s <<< "$ARACLAR" | tr '\n' ' ') || kod=$?
+    ((kod != 3)) || return 0 # Oh My Zsh yok
+    ((kod == 0)) || {
+        uyari araçlar "denetlenemedi (çıkış $kod)"; return 0
+    }
+    if [[ -z $cikti ]]; then
+        iyi araçlar güncel
+    elif ((UYGULA)) && [[ $cikti != *!* ]]; then
+        iyi araçlar "güncellendi: ${cikti% }"
+    else
+        uyari araçlar "$( ((UYGULA)) && echo güncellenemeyen var || echo geride): ${cikti% }"
+    fi
+}
+
 # dosyalar <etiket> <rsync argümanları>: rsync'in fark satırlarını etiketli yazar
 dosyalar() {
     local etiket=$1 cikti satir; shift
@@ -53,9 +99,13 @@ dosyalar() {
 }
 
 baslik "kekik eşitle" "$( ((UYGULA)) && echo yazılıyor || echo "yalnız fark, yazmak için -y")"
+# Bu makinenin dotfile'ları depoya bağlıdır, yalnız araçları güncellenir
+bolum "$HOSTNAME"
+araclar
 for h in "$@"; do
     bolum "$h"
     dots kabuk ssh_ "root@$h"
+    araclar ssh_ "root@$h"
     ssh_ "root@$h" 'command -v pct' < /dev/null > /dev/null || continue
 
     # Node: ortak betikler ve disk aşınma kaydı (rsync -n farkı listeler, yazmaz)
@@ -76,6 +126,7 @@ for h in "$@"; do
 
     for id in $(ssh_ "root@$h" "pct list" | awk 'NR > 1 && $2 == "running" {print $1}'); do
         dots "CT $id" ssh_ "root@$h" pct exec "$id" --
+        araclar ssh_ "root@$h" pct exec "$id" --
     done
 done
 echo
