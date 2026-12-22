@@ -165,18 +165,8 @@
     "chat.useCustomAgentHooks": true,
     "git.openRepositoryInParentFolders": "always",
     "chat.viewSessions.orientation": "stacked",
-    "terminal.integrated.commandsToSkipShell": [
-        "kilo-code.new.agentManagerOpen",
-        "kilo-code.new.agentManager.showTerminal",
-        "kilo-code.new.agentManager.previousTerminal",
-        "kilo-code.new.agentManager.nextTerminal"
-    ],
-    "kilo-code.new.browserAutomation.enabled": false,
-    "kilo-code.new.autoApprove.enabled": true,
-    "kilo-code.new.agentWorkStyle": "skipped",
     "claudeCode.preferredLocation": "panel",
     "terminal.integrated.initialHint": false,
-    "kilo-code.new.showTaskTimeline": false,
     "fastapi.cloud.enabled": false,
     "fastapi.telemetry.enabled": false,
     "claudeCode.hideOnboarding": true,
