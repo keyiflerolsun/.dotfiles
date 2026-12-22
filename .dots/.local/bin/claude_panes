@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""tmux bölmelerindeki Claude Code oturumları: durum, pencere işareti ve kayıttan sürdürme.
+
+Kaynak Claude'un her oturum için yazdığı ~/.claude/sessions/<pid>.json: bölme başlığı çalışırken de değişmez, ekran metni ise sürümle değişir.
+
+    claude_panes              bölme, durum (busy, idle, waiting) ve oturum kimliği
+    claude_panes mark         pencerelerin @claude_state seçeneğini yazar (.tmux.conf.local her çubuk yenilemesinde çağırır)
+    claude_panes save DOSYA   tmux-resurrect kaydındaki Claude bölmelerinin komutunu `claude --resume <kimlik>` yapar
+"""
+
+import json, os, re, subprocess, sys
+from pathlib import Path
+
+SESSIONS = Path.home() / ".claude/sessions"
+FIELDS   = ("pane_id", "window_id", "session_name", "window_index", "pane_index", "@claude_state")
+
+
+def tmux(*args: str) -> str:
+    return subprocess.run(["tmux", *args], capture_output=True, text=True).stdout
+
+
+def list_panes() -> list[dict]:
+    rows = tmux("list-panes", "-a", "-F", "\t".join(f"#{{{field}}}" for field in FIELDS)).splitlines()
+    return [dict(zip(FIELDS, row.split("\t"))) for row in rows]
+
+
+def running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def sessions() -> dict[str, dict]:
+    """Bölme kimliği → açık oturum. Kapanan Claude'un dosyası kalabilir: süreci yaşamayan sayılmaz."""
+    found = {}
+    for path in SESSIONS.glob("*.json"):
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError):  # Claude dosyayı o an yazıyor ya da siliyor
+            continue
+        pane = re.search(r"%\d+$", data.get("tmux") or "")
+        if pane and running(data["pid"]):
+            found[pane[0]] = data
+    return found
+
+
+def mark(panes: list[dict], live: dict[str, dict]) -> None:
+    """Çok bölmeli pencerede en acil durum görünür: onay bekleyen, sonra çalışan."""
+    windows = {}
+    for pane in panes:
+        states, _ = windows.setdefault(pane["window_id"], (set(), pane["@claude_state"]))
+        states.add(live.get(pane["pane_id"], {}).get("status"))
+    for window, (states, shown) in windows.items():
+        state = next((state for state in ("waiting", "busy") if state in states), "")
+        if state != shown:  # her yazım çubuğu yeniden çizdirir
+            tmux("set-option", "-w", "-t", window, "@claude_state", state)
+
+
+def save(path: Path, panes: list[dict], live: dict[str, dict]) -> None:
+    """Satır: pane, oturum, pencere no, etkin, bayrak, bölme no, başlık, dizin, etkin bölme, komut, :tam komut."""
+    ids   = {(pane["session_name"], pane["window_index"], pane["pane_index"]) : live[pane["pane_id"]]["sessionId"] for pane in panes if pane["pane_id"] in live}
+    lines = path.read_text().splitlines()
+    for index, line in enumerate(lines):
+        cells = line.split("\t")
+        if cells[0] != "pane":
+            continue
+        session = ids.get((cells[1], cells[2], cells[5]), "")
+        if re.fullmatch(r"[0-9a-f-]{36}", session):  # komut kabuğa yazılır
+            lines[index] = "\t".join([*cells[:10], f":claude --resume {session}"])
+    path.write_text("\n".join(lines) + "\n")
+
+
+def main() -> None:
+    panes, live = list_panes(), sessions()
+    match sys.argv[1:]:
+        case []:
+            for pane in panes:
+                if data := live.get(pane["pane_id"]):
+                    print(pane["pane_id"], data["status"], data["sessionId"])
+        case ["mark"]:
+            mark(panes, live)
+        case ["save", path]:
+            save(Path(path), panes, live)
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

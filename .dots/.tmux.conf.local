@@ -25,14 +25,16 @@ set -g window-status-bell-style default
 # Sol: oturum adı, sivri uçlu (simge prefix'te kırmızı)
 set -g status-left "#[fg=#242424,bg=#{?client_prefix,#ff5555,#50fa7b}]  #[fg=#{?client_prefix,#ff5555,#50fa7b},bg=#333333]#[fg=#ebebeb,bg=#333333] #S #[fg=#333333,bg=default] "
 
-# Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası camgöbeği; zil "!"
-set -g window-status-format "#[fg=#333333]#[fg=#8a8a8a,bg=#333333]#W#{?window_bell_flag,#[fg=#ff5555] !,} #[fg=#78aae6,bg=#444444] #I#[fg=#444444,bg=default] "
-set -g window-status-current-format "#[fg=#444444]#[fg=#ffb86c,bg=#444444,bold]#W#{?window_zoomed_flag, ,} #[fg=#242424,bg=#ffb86c] #I#[fg=#ffb86c,bg=default,nobold] "
+# Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası camgöbeği.
+# @claude_state'i claude_panes yazar (status-right'tan, her yenilemede): onay bekleyen Claude ve zil kırmızı "!", çalışan yeşil "●"
+set -g @window_mark "#{?#{||:#{window_bell_flag},#{==:#{@claude_state},waiting}},#[fg=#ff5555] !,#{?#{==:#{@claude_state},busy},#[fg=#50fa7b] ●,}}"
+set -g window-status-format "#[fg=#333333]#[fg=#8a8a8a,bg=#333333]#W#{E:@window_mark} #[fg=#78aae6,bg=#444444] #I#[fg=#444444,bg=default] "
+set -g window-status-current-format "#[fg=#444444]#[fg=#ffb86c,bg=#444444,bold]#W#{?window_zoomed_flag, ,}#{E:@window_mark} #[fg=#242424,bg=#ffb86c] #I#[fg=#ffb86c,bg=default,nobold] "
 
 # Sağ: dizin, makine, sonra _sag (sistem bilgisi, saat)
 # Dar ekranda kısalır: 80–119 sütunda dizin/makine yok, 80'den darda yalnız onlar. _sag'a sol ve pencerelerin uzunluğu da
 # gider: pencereler çoğaldıkça sekmeler daralmaz, sistem bilgisi azalır (W'deki "-----" pencere biçiminin sabit 5 sütunu)
-set -g status-right "#{?#{||:#{e|>=:#{client_width},120},#{e|<:#{client_width},80}},#[fg=#333333#,bg=default]#[fg=#aaaaaa#,bg=#333333]  #[fg=#ebebeb]#{b:pane_current_path} #[fg=#444444#,bg=#333333]#[fg=#78aae6#,bg=#444444]  #[fg=#ebebeb]#H ,}#(cut -c3- ~/.tmux.conf.local | sh -s _sag #{client_width} #{n:session_name} #{n:#{W:#W#I-----#{?window_bell_flag,--,}#{?#{&&:#{window_active},#{window_zoomed_flag}},--,}}} #{n:#{b:pane_current_path}} #{n:host})"
+set -g status-right "#(~/.local/bin/claude_panes mark 2>/dev/null)#{?#{||:#{e|>=:#{client_width},120},#{e|<:#{client_width},80}},#[fg=#333333#,bg=default]#[fg=#aaaaaa#,bg=#333333]  #[fg=#ebebeb]#{b:pane_current_path} #[fg=#444444#,bg=#333333]#[fg=#78aae6#,bg=#444444]  #[fg=#ebebeb]#H ,}#(cut -c3- ~/.tmux.conf.local | sh -s _sag #{client_width} #{n:session_name} #{n:#{W:#W#I-----#{?#{E:@window_mark},--,}#{?#{&&:#{window_active},#{window_zoomed_flag}},--,}}} #{n:#{b:pane_current_path}} #{n:host})"
 
 # İleti, seçim, menü, saat, bölme numarası renkleri. Komut satırı (prefix :, ad değiştirme) çubuğun koyu zemininde
 # kayboluyordu: mavi zemin, koyu yazı
@@ -120,6 +122,9 @@ bind j display-menu -T "#[align=centre]Bölme taşı" -x C -y C \
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'tmux-plugins/tmux-continuum'
 set -g @continuum-restore 'off'
+# Claude bölmesi kayda "claude --resume <oturum>" olarak girer: geri kurulan oturum kaldığı konuşmayla açılır
+set -g @resurrect-processes 'claude'
+set -g @resurrect-hook-post-save-layout '[ ! -x ~/.local/bin/claude_panes ] || ~/.local/bin/claude_panes save'
 # continuum yalnız bağlı istemci durum çubuğunu çizerken kaydeder (status-right'taki #()): ayrılmış sunucuda hiç kayıt olmaz,
 # reboot sonrası liste boş kalırdı. Ayrılınca ve oturum/pencere yapısı değişince de kaydedilir; aynı içerikli kayıt resurrect'çe
 # silinir. Kapanış hook'u (session-closed, window-unlinked) yok: son oturum kapanırken sunucusuz koşan kayıt boş dosya yazardı.
