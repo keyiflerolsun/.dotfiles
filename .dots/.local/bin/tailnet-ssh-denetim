@@ -26,7 +26,7 @@ yapılandırmadan da OpenSSH'ın dinlediği adresleri ve parola/root girişi aya
   -k, --hedefli <a,b,..>   Bu kullanıcı adlarıyla denenen girişleri "hedefli saldırı" say (ör. uygulama kullanıcıları)
   -u, --kullanici <ad>     SSH kullanıcısı (varsayılan: root)
   -t, --sure <sn>          Cihaz başına zaman aşımı (varsayılan: 8)
-  -h, --yardim
+  -h, --help
 
 Not: Tailscale SSH ile yapılan girişler sshd günlüğüne düşmez; yalnız OpenSSH girişleri sayılır.
 EOF
@@ -39,7 +39,7 @@ while (($#)); do
         -k | --hedefli) HEDEFLI="$2"; shift ;;
         -u | --kullanici) SSH_KULLANICI="$2"; shift ;;
         -t | --sure) SSH_SURE="$2"; shift ;;
-        -h | --yardim) yardim ;;
+        -h | --help) yardim ;;
         *) kotu "bilinmeyen seçenek" "$1" >&2; exit 1 ;;
     esac
     shift

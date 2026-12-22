@@ -36,7 +36,7 @@ HEDEF: Tailscale makine adı ya da IP'si.
   -u, --kullanici <ad>   SSH kullanıcısı (varsayılan: root)
   -t, --sure <sn>        Bağlantı zaman aşımı (varsayılan: 8)
   -f, --zorla            OpenSSH ile Tailscale dışı adresten bağlıyken de uygula (bağlantı kopar)
-  -h, --yardim
+  -h, --help
 EOF
     exit 0
 }
@@ -149,7 +149,7 @@ uzak() {
 islem=sikilastir zorla=0 yerel=0 hedefler=()
 while (($#)); do
     case "$1" in
-        -h | --yardim) yardim ;;
+        -h | --help) yardim ;;
         --yerel) yerel=1 ;;
         --durum) islem=durum ;;
         --durum-yerel) durum_yaz; exit 0 ;;
