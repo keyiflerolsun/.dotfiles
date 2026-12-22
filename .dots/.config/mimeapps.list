@@ -1,7 +1,6 @@
 [Added Associations]
 application/octet-stream=org.kde.kate.desktop;
 video/mp4=mpv.desktop;
-x-scheme-handler/unityhub=unityhub.desktop;
 
 [Default Applications]
 application/octet-stream=org.kde.kate.desktop;
@@ -18,6 +17,5 @@ x-scheme-handler/mongodb=mongodb-compass.desktop
 x-scheme-handler/mongodb+srv=mongodb-compass.desktop
 x-scheme-handler/antigravity=antigravity.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
-x-scheme-handler/unityhub=unityhub.desktop
 x-scheme-handler/ao-app=Agent Orchestrator.desktop
 x-scheme-handler/openbot=openbot.desktop
