@@ -39,6 +39,20 @@ bolum() { printf '\n  %s%s%s\n' "$GRI$KALIN" "$1" "$SIFIR"; }
 # komut <ad> <açıklama>
 komut() { printf '    %s%-12s%s %s\n' "$MAVI" "$1" "$SIFIR" "$2"; }
 
+# hedefler <Makefile>: `hedef: ## açıklama` satırlarını listeler, `##@ BÖLÜM` satırı bölüm açar; açıklama yalnız hedefin yanında yazılır
+hedefler() {
+    local s
+    while IFS= read -r s; do
+        if [[ $s == '##@ '* ]]; then
+            bolum "${s:4}"
+        # * [a-z] yazılmaz: Türkçe yerelde "i" aralığa girmez
+        elif [[ $s =~ ^([^[:space:]:#]+):.*\ \#\#\ (.+)$ ]]; then
+            komut "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+        fi
+    done < "$1"
+    printf '\n'
+}
+
 # iyi | kotu | uyari | bilgi | sonuk <etiket> <değer>; dolgu elle: printf'in %-14s'i Türkçe harfte bayt sayar
 _satir() {
     local bosluk=$(( ETIKET > ${#2} ? ETIKET - ${#2} : 0 ))

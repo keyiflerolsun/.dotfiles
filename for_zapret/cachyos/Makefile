@@ -7,24 +7,13 @@ STIL          := source ../../.dots/.local/lib/stil.sh
 help:
 	@$(STIL)
 	baslik "zapret" "CachyOS · Türk Telekom · Tailscale" "$$(servis_kapsulu zapret)"
-	bolum "KURULUM"
-	komut setup      "İndirir, /opt/zapret'e kurar; servis ve DNS"
-	komut sync       "Yalnız ayarı, istisnayı ve DNS'i uygular"
-	komut uninstall  "Servisi, /opt/zapret'i ve DNS ayarını kaldırır"
-	bolum "SERVİS"
-	komut start      "Başlatır"
-	komut stop       "Durdurur; nftables kuralları silinir"
-	komut restart    "Yeniden başlatır"
-	bolum "İZLEME"
-	komut status     "Sistem durumu ve engelli sitelere erişim"
-	komut logs       "Son 50 servis günlüğü"
-	komut blockcheck "Engel değişince yeni strateji arar"
-	echo
+	hedefler Makefile
 
-setup:
+##@ KURULUM
+setup: ## İndirir, /opt/zapret'e kurar; servis ve DNS
 	@./kur.sh
 
-sync:
+sync: ## Yalnız ayarı, istisnayı ve DNS'i uygular
 	@$(STIL)
 	baslik "zapret" "ayar uygulanıyor"
 	sudo install -m 644 config /opt/zapret/config
@@ -33,21 +22,7 @@ sync:
 	sudo systemctl restart systemd-resolved zapret
 	printf '\n  %s\n\n' "$$(servis_kapsulu zapret)"
 
-start stop restart:
-	@$(STIL)
-	sudo systemctl $@ zapret
-	printf '\n  %s\n\n' "$$(servis_kapsulu zapret)"
-
-status:
-	@./durum.sh
-
-logs:
-	@journalctl -u zapret -n 50 --no-pager --output=short-iso
-
-blockcheck:
-	@sudo /opt/zapret/blockcheck.sh
-
-uninstall:
+uninstall: ## Servisi, /opt/zapret'i ve DNS ayarını kaldırır
 	@$(STIL)
 	baslik "zapret" "kaldırılıyor"
 	sudo systemctl disable --now zapret 2>/dev/null || true
@@ -56,6 +31,25 @@ uninstall:
 	sudo systemctl restart systemd-resolved
 	iyi zapret "servis, /opt/zapret ve DNS ayarı kaldırıldı"
 	echo
+
+##@ SERVİS
+start: ## Başlatır
+stop: ## Durdurur; nftables kuralları silinir
+restart: ## Yeniden başlatır
+start stop restart:
+	@$(STIL)
+	sudo systemctl $@ zapret
+	printf '\n  %s\n\n' "$$(servis_kapsulu zapret)"
+
+##@ İZLEME
+status: ## Sistem durumu ve engelli sitelere erişim
+	@./durum.sh
+
+logs: ## Son 50 servis günlüğü
+	@journalctl -u zapret -n 50 --no-pager --output=short-iso
+
+blockcheck: ## Engel değişince yeni strateji arar
+	@sudo /opt/zapret/blockcheck.sh
 
 .ONESHELL:
 .PHONY: help setup sync start stop restart status logs blockcheck uninstall

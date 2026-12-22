@@ -16,15 +16,15 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 
 ## Ne yapmak istiyorsan
 
+Depo bilgisayardaysa `make` yaz: komutlar listelenir. Sıfır makinede:
+
 | Amaç | Komut |
 |---|---|
 | Sunucu kur (Ubuntu 24.04, Debian 13) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Sunucu.sh \| bash` |
-| Masaüstü kur (CachyOS KDE) | `bash CachyKDE.sh` |
 | WSL kur (Debian) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/WSL.sh \| bash` |
 | Termux kur (F-Droid) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Termux.sh \| bash` |
 | Herhangi bir KDE'ye Kekik temasını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/KDE.sh \| bash` |
 | Yalnız kabuk ayarlarını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh \| bash` |
-| Sunucuyla farkı gör (`-y` uygular) | `./Esitle.sh <sunucu>` |
 | Kurulumdan sonra Tailscale'e gir | `sudo tailscale up --ssh` |
 | İzlemeye ekle (Beszel) | Hub'daki "Sistem ekle" komutu |
 
@@ -37,6 +37,4 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 | `for_Brave/ublock.txt` | uBlock Origin ayar yedeği |
 | `for_windows/*.reg` | Defender kapat/aç, "Terminalde aç" menüsü |
 | [`for_zapret/`](for_zapret/README.md) | Zapret (DPI aşma): CachyOS ve Keenetic router |
-| `ping.sh` | Servis ve oyun sunucularına gecikme tablosu |
 | `pyCacheTemizleyici.sh` | Alt dizinlerdeki `__pycache__`'leri siler |
-| `scrcpy_baslat.sh` | Telefonu kablosuz adb ile scrcpy'de açar |
