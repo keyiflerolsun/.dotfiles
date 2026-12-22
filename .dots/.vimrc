@@ -19,7 +19,7 @@ if empty(glob(s:plug))
 endif
 
 call plug#begin('~/.vim/plugged')
-Plug 'dracula/vim', { 'as': 'dracula' }                " tmux ile aynı renkler
+Plug 'dracula/vim', { 'as': 'dracula' }                " renk teması
 Plug 'itchyny/lightline.vim'                          " durum satırı
 Plug 'preservim/nerdtree'
 Plug 'ryanoasis/vim-devicons'                         " ikonlar (Nerd Font); NERDTree'den sonra yüklenmeli

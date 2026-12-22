@@ -77,6 +77,9 @@ set -g pane-border-format "#{?pane_active,#[fg=#78aae6]\uE0B6#[fg=#242424]#[bg=#
 set -g monitor-bell on
 set -g bell-action other
 
+# Yeni pencere (<prefix> c) bölmeler gibi bulunulan dizinde açılır
+tmux_conf_new_window_retain_current_path=true
+
 # -- kısayollar -------------------------------------------------------------------
 # Türkçe Q kısayolları: kopyalama <prefix> Enter, yapıştır <prefix> p,
 # böl <prefix> - ve _, büyüt <prefix> z, bölme numarası <prefix> q
@@ -91,10 +94,12 @@ bind -r S-Down  resize-pane -D 5
 set -gu prefix2
 unbind C-a
 
-# Prefix'siz geçiş: Alt+1, Alt+2, Alt+3
+# Prefix'siz geçiş: Alt+1 … Alt+5 (2. pencere iki bölmeli: Alt+2 sol, Alt+3 sağ)
 bind -n M-1 select-window -t :1 \; select-pane -t :1.1
 bind -n M-2 select-window -t :2 \; select-pane -t :2.1
 bind -n M-3 select-window -t :2 \; select-pane -t :2.2
+bind -n M-4 select-window -t :3 \; select-pane -t :3.1
+bind -n M-5 select-window -t :4 \; select-pane -t :4.1
 
 # Ctrl-l: yalnız kabukta ekranla birlikte geçmişi de temizler; Vim, less, Claude gibi programlarda tuş onların, geçmiş silinmez
 bind -n C-l if -F '#{m/r:^(zsh|bash|sh|fish|ssh)$,#{pane_current_command}}' { send-keys C-l ; run 'sleep 0.2' ; clear-history } { send-keys C-l }

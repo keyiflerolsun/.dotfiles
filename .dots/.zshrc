@@ -66,9 +66,10 @@ alias ltree="colorls --tree --sd --gs"
 
 # * fzf
 autoload -Uz is-at-least
-export FZF_DEFAULT_OPTS="--layout=reverse \
-  --color=bg:-1,bg+:#343746,fg:#f8f8f2,fg+:#f8f8f2,hl:#ff5555,hl+:#ff5555,info:#bd93f9,prompt:#bd93f9 \
-  --color=pointer:#ff79c6,marker:#bd93f9,spinner:#ff79c6,header:#ff5555,border:#6272a4,label:#f8f8f2"
+# Kekik renkleri, tmux'un oturum seçicisiyle (.tmux.conf.local @oturum-fzf) aynı
+FZF_COLORS="bg:-1,bg+:#333333,fg:#ebebeb,fg+:#ebebeb,hl:#ff5555,hl+:#ff5555"
+FZF_COLORS+=",info:#78aae6,prompt:#78aae6,pointer:#aaaaaa,marker:#78aae6,spinner:#aaaaaa,header:#ff5555,border:#8a8a8a,label:#ebebeb"
+export FZF_DEFAULT_OPTS="--layout=reverse --color=$FZF_COLORS"
 is-at-least 0.58 ${$(fzf --version)%% *} && FZF_DEFAULT_OPTS+=" --style=full --tmux 85%,75%"
 if (( $+commands[fd] )); then
   export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
@@ -78,6 +79,14 @@ fi
 # Debian/Ubuntu'da bat'ın adı batcat
 export FZF_CTRL_T_OPTS="--preview '${commands[bat]:-${commands[batcat]:-bat}} --color=always --theme=Dracula --style=numbers --line-range=:300 {}' --preview-window=right:65%"
 export FZF_ALT_C_OPTS="--preview 'colorls --tree --sd --gs {} | head -100' --preview-window=right:65%"
+# ctrl-r: komutun tamamı altta; ctrl-y çalıştırmadan panoya alır (tmux içinde onun panosuyla, ssh'ta da çalışır)
+export FZF_CTRL_R_OPTS="--preview 'printf %s {2..}' --preview-window down,5,wrap --preview-wrap-sign '↳ ' --header 'ctrl-y kopyala' \
+  --bind 'ctrl-y:execute-silent(printf %s {2..} | if [ -n \"\$TMUX\" ]; then tmux load-buffer -w -; else wl-copy; fi)+abort'"
+# Tab tamamlama: tmux içinde imlecin yanında açılır pencere
+zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+zstyle ':fzf-tab:*' fzf-flags "--color=$FZF_COLORS"
+zstyle ':fzf-tab:complete:(cd|z):*' popup-min-size 80 12
+unset FZF_COLORS
 zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':fzf-tab:complete:(cd|z):*' fzf-preview 'ls -A --color=always $realpath'
 
@@ -89,7 +98,6 @@ alias cc="cc -Wall -Wextra -Werror -std=c11 -pedantic -g -fsanitize=address,unde
 alias p="python3"
 alias c="clear"
 json() { jq . "$@"; }
-alias tw="sudo teamviewer --daemon enable && sudo systemctl enable --now teamviewerd && teamviewer"
 ara() { find / -type f -name "$1" -print 2>/dev/null; }
 md2pdf() { pandoc -o "${1%.*}.pdf" --template eisvogel --listings --pdf-engine=xelatex --toc "$1"; }
 sar() { tar -cf - --no-same-owner "${1%/}" | pv -s "$(du -sb "$1" | cut -f1)" > "${1%/}.tar"; }
@@ -104,24 +112,12 @@ alias ipv6="nmcli device show | awk '/IP6.ADDRESS/{print \$2}' | cut -d'/' -f1 |
 alias batarya="bash ~/battery-eta.sh"
 alias ram="bash ~/check-ram.sh"
 
-# ! Thinkpad TrackPoint
-# * TrackPoint hızını ayarla
-#xinput --set-prop "TPPS/2 Elan TrackPoint" "libinput Accel Speed" -0.05
-# * Scroll özelliğini aktif et
-#xinput --set-prop "TPPS/2 Elan TrackPoint" "libinput Scroll Method Enabled" 0 0 1
-# * Orta tuşu (button 2) scroll için ata
-#xinput --set-prop "TPPS/2 Elan TrackPoint" "libinput Button Scrolling Button" 2
-
 # * youtube-dl
 alias yt='uvx yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio" --merge-output-format mp4'
 alias mp3="uvx yt-dlp -x --embed-thumbnail --audio-format mp3"
 
 # * mkv2mp4
 mkv2mp4() { ffmpeg -v quiet -stats -i "$1" -c copy -c:a aac -movflags +faststart "${1%.*}.mp4"; }
-
-# * x11 VNC Server
-alias vnc_basla='x11vnc -nap -wait 50 -noxdamage -rfbauth $HOME/.vnc/passwd -display :0 -nocursor -forever -o $HOME/.vnc/x11vnc.log -bg; echo -e "\n\tVNC Server Başlatıldı.."'
-alias vnc_bitir="x11vnc -R stop"
 
 # * GPG_KEY
 export GPG_TTY=$(tty)

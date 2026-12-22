@@ -1,6 +1,6 @@
 # .dots
 
-Ev dizinine kopyalanan yapılandırmalar. Terminal tarafı (zsh, tmux, Vim) tek bir ortam gibi kurulu: aynı renkler, aynı pano,
+Ev dizinine kopyalanan yapılandırmalar. Terminal tarafı (zsh, tmux, Vim) tek bir ortam gibi kurulu: aynı pano,
 aynı fare, Türkçe Q klavyede AltGr'siz kısayollar. Kurulum betikleri (depo kökündeki README) bunları yerine koyar: dört kurulum betiği önce sistemin paketlerini kurar, sonra
 ortak `Kabuk.sh`'ı çağırır (Oh My Zsh ve eklentileri, zsh/tmux/Vim dotfile'ları, Vim eklentileri, Python dil sunucusu, git kimliği).
 Kabuk dotfile'larının listesi yalnız `Kabuk.sh`'taki `DOTS` satırındadır; `CachyKDE.sh` ek olarak `.dots`'un tamamını (masaüstü
@@ -12,7 +12,7 @@ Deponun durduğu makinede dosyalar kopya yerine bağ olabilir (`ln -s`): o zaman
 
 | Konu | Nasıl |
 |---|---|
-| Renk | Dracula: tmux çubuğu, Vim, VS Code; tmux içinde 24 bit renk |
+| Renk | Kekik (koyu gri, mavi): tmux çubuğu, fzf listeleri; Dracula: Vim, VS Code. tmux içinde 24 bit renk |
 | Yazı tipi | JetBrainsMono Nerd Font (`.fonts`): tmux çubuğunun, Vim ağacının ve zsh isteminin simgeleri |
 | Pano | Vim'de `y` ile kopyalanan OSC 52 ile tmux'tan terminalin panosuna gider; ssh'taki sunucuda da aynı |
 | Fare | tmux'ta da Vim'de de açık: tıkla, sürükleyip seç, tekerle kaydır, bölme kenarını çek |
@@ -28,11 +28,11 @@ fancy-ctrl-z, docker, uv, web-search, command-not-found, colored-man-pages. Geç
 
 | Tuş / komut | İş |
 |---|---|
-| `Ctrl-r` | geçmiş komutlarda bulanık arama |
+| `Ctrl-r` | geçmiş komutlarda bulanık arama; komutun tamamı altta, `Ctrl-y` çalıştırmadan kopyalar |
 | `Ctrl-t` | dosya seçip komut satırına yaz |
 | `Alt-c` | dizine bulanık arayarak git |
 | `z <ad>` | sık gidilen dizine atla (zoxide) |
-| `Tab` | tamamlama listesi fzf'te, dizinde önizlemeyle |
+| `Tab` | tamamlama listesi fzf'te, dizinde önizlemeyle; tmux içinde imlecin yanında açılır pencere |
 | `→` | gri öneriyi kabul et |
 | `Esc Esc` | komutun başına `sudo` ekle |
 | `Ctrl-z` | arka plandaki işi öne al (aynı tuşla geri) |
@@ -49,6 +49,7 @@ bölmesi için bir işaret durur: yeşil `●` çalışıyor, sarı `●` boşta
 
 | Tuş (`Ctrl-b` sonra) | İş |
 |---|---|
+| `c` | bulunulan dizinde yeni pencere |
 | `-` / `_` | alta / yana böl |
 | ok | bölmeler arasında geç |
 | `Shift` + ok | bölmeyi büyüt / küçült (tekrarlanır) |
@@ -61,7 +62,8 @@ bölmesi için bir işaret durur: yeşil `●` çalışıyor, sarı `●` boşta
 | `Ctrl-s` / `Ctrl-r` | oturum düzenini kaydet / geri yükle; Claude bölmeleri kaldığı konuşmayla açılır |
 | `I` / `u` | eklentileri kur / güncelle |
 
-Prefix'siz: `Alt-1`, `Alt-2`, `Alt-3` pencere ve bölmelere doğrudan geçer.
+Prefix'siz `Alt-1` … `Alt-5` pencere ve bölmelere doğrudan geçer: `Alt-2` ikinci pencerenin sol, `Alt-3` sağ bölmesi; `Alt-4` üçüncü,
+`Alt-5` dördüncü pencere.
 
 ## Vim (`.vimrc` + `.vim/`)
 
