@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-"""py_format parantez açma denetimi: python3 testler/py_format_test.py (depo kökünden; ağ ve dosya yazımı yok).
+"""py_format parantez açma denetimi: python3 tests/py_format_test.py (depo kökünden; ağ ve dosya yazımı yok).
 
 Sınırı aşan satırın parantezi öğelerine açılır. Kavrayışta öğe for/if yan tümcesidir: hedefteki virgül (`for a, b in`) satırı
 bölmez, koşullu ifadenin if'i yan tümce sayılmaz, sıradan çağrı virgülden açılmaya devam eder.

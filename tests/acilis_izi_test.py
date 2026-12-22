@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-"""acilis_izi denetimi: python3 testler/acilis_izi_test.py (depo kökünden; root gerekmez).
+"""acilis_izi denetimi: python3 tests/acilis_izi_test.py (depo kökünden; root gerekmez).
 
 --taban yolları kullanıcı ad alanında (unshare -rm) koşar: /boot, /var/lib ve /etc/crypttab geçici dizinlerle örtülür,
 dpkg, pacman, lsblk ve unmkinitramfs PATH'teki sahteleridir. Gerçek /boot'a ve sisteme hiçbir şey yazılmaz.

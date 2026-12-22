@@ -12,7 +12,7 @@ yorumda.
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
 | `for_lxcs/` | CT'lere kurulan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında) |
 | `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
-| `araclar/` | Bozuk karakter taraması (`karakter_tara.py`) |
+| `tools/` | Bozuk karakter taraması (`karakter_tara.py`) |
 
 ## Ne yapmak istiyorsan
 
@@ -24,7 +24,7 @@ yorumda.
 | Docker'lı makineyi Dockhand'e bağla | "Dockhand ajanı" |
 | GitHub depolarını Gitea'ya mirror'la | "GitHub → Gitea mirror'ı" |
 | Posta sunucusunu kur | `mail/`'de `chown 2000:2000 etc data && docker compose up -d`, sonra web sihirbazı |
-| Sunucuda bozuk karakter ara | `ssh root@<node> 'python3 -I -' < araclar/karakter_tara.py` |
+| Sunucuda bozuk karakter ara | `ssh root@<node> 'python3 -I -' < tools/karakter_tara.py` |
 
 ## 1. Temel araçlar
 
