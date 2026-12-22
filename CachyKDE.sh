@@ -96,7 +96,7 @@ uv_npm() {
   # uv tool install mitmproxy
 
   # * npm araçları: depoda olmayanlar (copilot, gemini, prettier, oha, wasm-tools pacman'da); npm öneki /usr, bu yüzden sudo
-  sudo npm install -g @caveman-ai/cli caprover terser webcrack deobfuscator
+  sudo npm install -g caprover terser webcrack deobfuscator
 }
 
 DOTS=$(mktemp -d)
