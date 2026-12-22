@@ -44,8 +44,8 @@ Makineye özgü ayarlar (alias'lar, sınırlar) `~/.zshrc.local`'da; ortak `.zsh
 ## tmux (`.tmux.conf` + `.tmux.conf.local`)
 
 [Oh my tmux!](https://github.com/gpakosz/.tmux) üstüne yalnız farklar `.tmux.conf.local`'da. Çubuk: solda oturum, ortada
-pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekranda kendiliğinden kısalır. Pencere adında yeşil `●` Claude
-çalışıyor, kırmızı `!` onayını bekliyor (ya da zil çaldı) demektir.
+pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekranda kendiliğinden kısalır. Pencere adında her Claude ve agy
+bölmesi için bir işaret durur: yeşil `●` çalışıyor, sarı `●` boşta, kırmızı `!` onayını bekliyor (ya da zil çaldı).
 
 | Tuş (`Ctrl-b` sonra) | İş |
 |---|---|
@@ -84,7 +84,7 @@ Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, do
 | `.local/share/plasma`, `wallpapers/Kekik`, `icons/hicolor`, `.config/kscreenlockerrc` | Kekik Plasma stili, Genel Teması (açılış ve çıkış ekranı), duvar kâğıdı, kilit ekranı, başlatıcı simgesi; panel eklentileri |
 | `.themes/Kekik` | Kekik GTK teması (WhiteSur-Dark tabanlı, MIT): GTK 3 ve 4 uygulamaları |
 | `.gdbinit` | GDB dashboard |
-| `.local/bin` | `py_format`, `go_format`, `sh_format` (biçimlendirici; sonuncusu Makefile'ı da denetler), `colorgrind` (renkli valgrind), `claude_panes` (tmux'taki Claude oturumlarının durumu; çubuktaki işaret ve kayıttan sürdürme), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
+| `.local/bin` | `py_format`, `go_format`, `sh_format` (biçimlendirici; sonuncusu Makefile'ı da denetler), `colorgrind` (renkli valgrind), `agent_panes` (tmux'taki Claude ve agy oturumlarının durumu; çubuktaki işaret ve kayıttan sürdürme), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
 | `.local/lib/KekikStil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
 
 `etc/` makineye özgüdür (NetworkManager, tlp), betikler kopyalamaz.

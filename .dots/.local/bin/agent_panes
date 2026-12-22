@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""tmux bölmelerindeki Claude Code oturumları: durum, pencere işareti ve kayıttan sürdürme.
+"""tmux bölmelerindeki Claude Code ve agy oturumları: durum, sekme işareti ve kayıttan sürdürme.
 
-Kaynak Claude'un her oturum için yazdığı ~/.claude/sessions/<pid>.json: bölme başlığı çalışırken de değişmez, ekran metni ise sürümle değişir.
+Durumu ajanın kendisi söyler, ekran metni sürümle değiştiği için okunmaz: Claude her oturum için ~/.claude/sessions/<pid>.json yazar,
+agy `title` ayarıyla bölme başlığına "● agy", "! agy" ya da "○ agy" yazar.
 
-    claude_panes              bölme, durum (busy, idle, waiting) ve oturum kimliği
-    claude_panes mark         pencerelerin @claude_state seçeneğini yazar (.tmux.conf.local her çubuk yenilemesinde çağırır)
-    claude_panes save DOSYA   tmux-resurrect kaydındaki Claude bölmelerinin komutunu `claude --resume <kimlik>` yapar
+    agent_panes              bölme, durum (busy, idle, waiting) ve Claude oturumunun kimliği
+    agent_panes mark         bölmelerin @agent_state seçeneğini yazar (.tmux.conf.local her çubuk yenilemesinde çağırır)
+    agent_panes save DOSYA   tmux-resurrect kaydındaki Claude bölmelerinin komutunu `claude --resume <kimlik>` yapar
 """
 
 import json, os, re, subprocess, sys
 from pathlib import Path
 
 SESSIONS = Path.home() / ".claude/sessions"
-FIELDS   = ("pane_id", "window_id", "session_name", "window_index", "pane_index", "@claude_state")
+FIELDS   = ("pane_id", "session_name", "window_index", "pane_index", "pane_current_command", "pane_title", "@agent_state")
+TITLES   = {"●" : "busy", "!" : "waiting", "○" : "idle"}
 
 
 def tmux(*args: str) -> str:
@@ -46,16 +48,18 @@ def sessions() -> dict[str, dict]:
     return found
 
 
+def state_of(pane: dict, live: dict[str, dict]) -> str:
+    if data := live.get(pane["pane_id"]):
+        # "shell": tur bitti, yalnız arka plan kabuğu açık; istem boşta
+        return "idle" if data["status"] == "shell" else data["status"]
+    # agy kapanınca başlığı kalır: bölmede hâlâ agy koşmalı
+    return TITLES.get(pane["pane_title"][:1], "") if pane["pane_current_command"] == "agy" else ""
+
+
 def mark(panes: list[dict], live: dict[str, dict]) -> None:
-    """Çok bölmeli pencerede en acil durum görünür: onay bekleyen, sonra çalışan."""
-    windows = {}
     for pane in panes:
-        states, _ = windows.setdefault(pane["window_id"], (set(), pane["@claude_state"]))
-        states.add(live.get(pane["pane_id"], {}).get("status"))
-    for window, (states, shown) in windows.items():
-        state = next((state for state in ("waiting", "busy") if state in states), "")
-        if state != shown:  # her yazım çubuğu yeniden çizdirir
-            tmux("set-option", "-w", "-t", window, "@claude_state", state)
+        if (state := state_of(pane, live)) != pane["@agent_state"]:  # her yazım çubuğu yeniden çizdirir
+            tmux("set-option", "-p", "-t", pane["pane_id"], "@agent_state", state)
 
 
 def save(path: Path, panes: list[dict], live: dict[str, dict]) -> None:
@@ -77,8 +81,8 @@ def main() -> None:
     match sys.argv[1:]:
         case []:
             for pane in panes:
-                if data := live.get(pane["pane_id"]):
-                    print(pane["pane_id"], data["status"], data["sessionId"])
+                if state := state_of(pane, live):
+                    print(pane["pane_id"], state, live.get(pane["pane_id"], {}).get("sessionId", ""))
         case ["mark"]:
             mark(panes, live)
         case ["save", path]:

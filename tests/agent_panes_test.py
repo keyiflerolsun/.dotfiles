@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-"""claude_panes denetimi: python3 tests/claude_panes_test.py (depo kökünden).
+"""agent_panes denetimi: python3 tests/agent_panes_test.py (depo kökünden).
 
 Araç geçici HOME'daki uydurma oturum dosyalarıyla ve kendi tmux sunucusunda koşar; açık oturumlara dokunmaz.
 """
@@ -9,12 +9,12 @@ Araç geçici HOME'daki uydurma oturum dosyalarıyla ve kendi tmux sunucusunda k
 import json, os, shutil, subprocess, tempfile, unittest
 from pathlib import Path
 
-TOOL    = Path(__file__).resolve().parent.parent / ".dots/.local/bin/claude_panes"
+TOOL    = Path(__file__).resolve().parent.parent / ".dots/.local/bin/agent_panes"
 SESSION = "11111111-2222-3333-4444-555555555555"
 
 
 @unittest.skipUnless(shutil.which("tmux"), "tmux yok")
-class ClaudePanes(unittest.TestCase):
+class AgentPanes(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -38,21 +38,31 @@ class ClaudePanes(unittest.TestCase):
         data = {"pid" : pid or os.getpid(), "tmux" : f"Claude:@0.{pane}", "status" : status, "sessionId" : session}
         (self.sessions / f"{pane[1:]}.json").write_text(json.dumps(data))
 
-    def state(self):
+    def states(self):
         self.run_(TOOL, "mark")
-        return self.tmux("show-options", "-wqv", "-t", "ana", "@claude_state").strip()
+        return self.tmux("list-panes", "-t", "ana", "-F", "#{@agent_state}").split("\n")[:-1]
 
-    def test_window_shows_most_urgent_state(self):
+    def test_each_pane_keeps_its_own_state(self):
         first, second = self.panes
-        self.assertEqual(self.state(), "")
+        self.assertEqual(self.states(), ["", ""])
         self.session(first, "busy")
         self.session(second, "idle")
-        self.assertEqual(self.state(), "busy")
-        self.session(second, "waiting")
-        self.assertEqual(self.state(), "waiting")
-        self.session(first, "idle")
-        self.session(second, "idle")
-        self.assertEqual(self.state(), "")
+        self.assertEqual(self.states(), ["busy", "idle"])
+        self.session(second, "shell")
+        self.assertEqual(self.states(), ["busy", "idle"])
+        self.session(first, "waiting")
+        (self.sessions / f"{second[1:]}.json").unlink()
+        self.assertEqual(self.states(), ["waiting", ""])
+
+    def test_agy_state_comes_from_its_title_while_it_runs(self):
+        agy = self.home / "agy"
+        shutil.copy(shutil.which("sleep"), agy)
+        self.tmux("respawn-pane", "-k", "-t", self.panes[1], f"exec {agy} 60")
+        for mark, state in (("●", "busy"), ("!", "waiting"), ("○", "idle"), ("başka", "")):
+            self.tmux("select-pane", "-t", self.panes[1], "-T", f"{mark} agy")
+            self.assertEqual(self.states(), ["", state])
+        self.tmux("select-pane", "-t", self.panes[0], "-T", "● agy")
+        self.assertEqual(self.states(), ["", ""])
 
     def test_dead_and_half_written_sessions_are_skipped(self):
         first, second = self.panes
@@ -62,7 +72,7 @@ class ClaudePanes(unittest.TestCase):
         (self.sessions / "yarim.json").write_text('{"pid": ')
         self.assertEqual(self.run_(TOOL), "")
 
-    def test_save_rewrites_only_claude_panes(self):
+    def test_save_rewrites_only_agent_panes(self):
         window        = self.tmux("display-message", "-p", "-t", "ana", "#{window_index}").strip()
         first, second = self.tmux("list-panes", "-t", "ana", "-F", "#{pane_index}").split()
         self.session(self.panes[0], "busy")
