@@ -25,7 +25,7 @@ set -g window-status-bell-style default
 # Sol: oturum adı, sivri uçlu (simge prefix'te kırmızı)
 set -g status-left "#[fg=#242424,bg=#{?client_prefix,#ff5555,#50fa7b}]  #[fg=#{?client_prefix,#ff5555,#50fa7b},bg=#333333]#[fg=#ebebeb,bg=#333333] #S #[fg=#333333,bg=default] "
 
-# Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası camgöbeği.
+# Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası mavi.
 # Ajan işareti: bölme başına bir nokta, bölme sırasıyla (@agent_state'i agent_panes yazar, status-right'tan her yenilemede):
 # yeşil çalışıyor, sarı boşta, kırmızı "!" onay bekliyor. Zil de kırmızı "!"
 set -g @window_mark "#{?window_bell_flag,#[fg=#ff5555] !,}#{P:#{?#{==:#{@agent_state},waiting},#[fg=#ff5555] !,#{?#{==:#{@agent_state},busy},#[fg=#50fa7b] ●,#{?#{==:#{@agent_state},idle},#[fg=#f1fa8c] ●,}}}}"
@@ -50,7 +50,7 @@ set -g clock-mode-colour "#78aae6"
 set -g display-panes-active-colour "#ffb86c"
 set -g display-panes-colour "#78aae6"
 
-# Bölme kenarı: etkin mor, kopyalama modunda sarı, eşzamanlı yazmada kırmızı
+# Bölme kenarı: etkin mavi, kopyalama modunda sarı, eşzamanlı yazmada kırmızı
 set -g pane-border-style "fg=#444444"
 set -g pane-active-border-style "fg=#{?pane_in_mode,#f1fa8c,#{?synchronize-panes,#ff5555,#78aae6}}"
 
@@ -69,7 +69,7 @@ set -g history-limit 100000
 set -g popup-border-lines rounded
 set -g menu-border-lines rounded
 
-# Bölme başlığı: numara ve ad; etkin bölme mor
+# Bölme başlığı: numara ve ad; etkin bölme mavi
 set -g pane-border-status top
 set -g pane-border-format "#{?pane_active,#[fg=#78aae6]\uE0B6#[fg=#242424]#[bg=#78aae6]#[bold] #{pane_index}  #{pane_title} #[fg=#78aae6]#[bg=default]#[nobold]\uE0B4,#[fg=#8a8a8a] #{pane_index}  #{pane_title} }"
 
@@ -96,24 +96,26 @@ bind -n M-1 select-window -t :1 \; select-pane -t :1.1
 bind -n M-2 select-window -t :2 \; select-pane -t :2.1
 bind -n M-3 select-window -t :2 \; select-pane -t :2.2
 
-# Ctrl-l: kabukta ekranı ve geçmişi temizler (oh-my-tmux); Vim'de sağ bölmeye geçiştir, geçmiş silinmez
-bind -n C-l if -F '#{m/r:^(vim?|nvim|view)$,#{pane_current_command}}' { send-keys C-l } { send-keys C-l ; run 'sleep 0.2' ; clear-history }
+# Ctrl-l: yalnız kabukta ekranla birlikte geçmişi de temizler; Vim, less, Claude gibi programlarda tuş onların, geçmiş silinmez
+bind -n C-l if -F '#{m/r:^(zsh|bash|sh|fish|ssh)$,#{pane_current_command}}' { send-keys C-l ; run 'sleep 0.2' ; clear-history } { send-keys C-l }
 
-# Kopyalama modu: v seçimi başlatır, y panoya kopyalayıp çıkar
-bind -T copy-mode v send-keys -X begin-selection
-bind -T copy-mode y send-keys -X copy-pipe-and-cancel
+# Kopyalama modu Vim tuşlarıyla (v seç, y kopyala). Açık yazılır: tmux bunu EDITOR'den çıkarıyor, ssh komutuyla başlayan sunucuda
+# EDITOR yok, emacs tuşları kalıyordu
+set -g mode-keys vi
 
 # Bölme taşı <prefix> j (oh-my-tmux'un j'sini, alttaki bölmeye geçişi ezer; ok tuşlarıyla geçiş kalır). Hedef numara
-# yazılmaz, bütün oturumlardan önizlemeli ağaçla seçilir; bulunduğun pencere ağaçta gizli, olamayacak iş soluk.
+# yazılmaz, bütün oturumlardan önizlemeli ağaçla seçilir (çok bölmeli pencere sağ okla açılır); bulunduğun yer ağaçta gizli,
+# imleç ilk seçilebilir satırda (Down: ağaç oturum satırında açılıyor), olamayacak iş soluk. Taşınan bölme kimliğiyle değil "."
+# ile verilir: choose-tree şablonunda %1-%9 seçilen hedefle değişir, %4 kimlikli bölme kendisi yerine hedefi gösterirdi
 bind j display-menu -T "#[align=centre]Bölme taşı" -x C -y C \
-  "Buraya getir, sağa"       h { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -h -s "%%" } } \
-  "Buraya getir, alta"       v { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -v -s "%%" } } \
+  "Buraya getir, sağa"       h { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -h -s "%%" } ; send-keys Down } \
+  "Buraya getir, alta"       v { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -v -s "%%" } ; send-keys Down } \
   "" \
-  "Bunu götür, yanına"       H { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -h -s "#{pane_id}" -t "%%" } } \
-  "Bunu götür, altına"       V { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -v -s "#{pane_id}" -t "%%" } } \
+  "Bunu götür, yanına"       H { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -h -s . -t "%%" } ; send-keys Down } \
+  "Bunu götür, altına"       V { choose-tree -Zw -f "##{!=:##{window_id},#{window_id}}" { join-pane -v -s . -t "%%" } ; send-keys Down } \
   "#{?#{>:#{window_panes},1},,-}Yeni pencereye ayır"  b { break-pane } \
   "" \
-  "Yer değiştir"             s { choose-tree -Z { swap-pane -t "%%" } }
+  "Yer değiştir"             s { choose-tree -Z -f "##{!=:##{pane_id},#{pane_id}}" { swap-pane -s . -t "%%" } ; send-keys Down }
 
 # -- eklentiler (tpm) --------------------------------------------------------------
 # <prefix> I kur, <prefix> u güncelle, <prefix> M-u kaldır
@@ -143,7 +145,7 @@ set -g @floax-width '60%'
 set -g @floax-height '60%'
 set -g @floax-bind 'a'
 set -g @floax-change-path 'true'
-# Çerçeve mor, başlık camgöbeği
+# Çerçeve ve başlık mavi
 set -g @floax-border-color '#78aae6'
 set -g @floax-text-color '#78aae6'
 
