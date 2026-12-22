@@ -1,0 +1,26 @@
+# Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
+# Hazır derlenmiş espanso (espanso-wayland-bin) wxWidgets 3.2 ister, CachyOS'ta 3.4 var. Gereken üç kitaplık Arch'ın kendi
+# 3.2.12 paketlerinden alınır; dosya adları sürümlü olduğu için 3.4'ün yanına çakışmadan kurulur.
+
+pkgname=wxwidgets-3.2-libs
+pkgver=3.2.12
+pkgrel=1
+pkgdesc="espanso-wayland-bin için wxWidgets 3.2 kitaplıkları"
+arch=(x86_64)
+url="https://wxwidgets.org"
+license=(custom:wxWindows)
+depends=(gtk3 libjpeg-turbo libmspack libnotify libpng libsecret libtiff libxkbcommon libxtst pcre2 sdl2 xz)
+options=(!strip !debug)
+source=(
+    "https://archive.archlinux.org/packages/w/wxwidgets-gtk3/wxwidgets-gtk3-$pkgver-1-x86_64.pkg.tar.zst"
+    "https://archive.archlinux.org/packages/w/wxwidgets-common/wxwidgets-common-$pkgver-1-x86_64.pkg.tar.zst"
+)
+sha256sums=(
+    61c8aa479140ecd46b3c0c10728e6e70947a04a69badc5f98609ff766f7425bd
+    8d4dd818ee035895a33982ebea873e79cf90995135fed94dabb950cf872ed2da
+)
+
+package() {
+    install -d "$pkgdir/usr/lib"
+    cp -P "$srcdir"/usr/lib/libwx_{baseu,gtk3u_core,gtk3u_html}-3.2.so.0* "$pkgdir/usr/lib/"
+}

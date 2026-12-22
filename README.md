@@ -36,5 +36,6 @@ Depo bilgisayardaysa `make` yaz: komutlar listelenir. Sıfır makinede:
 | `for_sstpc/sstpc.sh` | SSTP VPN: `sstpc.sh KULLANICI SIFRE DOMAIN` |
 | `for_Brave/ublock.txt` | uBlock Origin ayar yedeği |
 | `for_windows/*.reg` | Defender kapat/aç, "Terminalde aç" menüsü |
+| `for_espanso/PKGBUILD` | Hazır derlenmiş Espanso'nun istediği eski wxWidgets kitaplıkları |
 | [`for_zapret/`](for_zapret/README.md) | Zapret (DPI aşma): CachyOS ve Keenetic router |
 | `pyCacheTemizleyici.sh` | Alt dizinlerdeki `__pycache__`'leri siler |

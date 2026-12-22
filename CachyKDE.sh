@@ -80,7 +80,7 @@ aur_kur() {
         # Tersine mühendislik ve trafik inceleme
         blutter-git httptoolkit-bin
         # Masaüstü, uzak erişim ve yazı tipleri
-        anydesk-bin espanso-wayland ttf-ms-fonts
+        anydesk-bin ttf-ms-fonts
         # Dosya sistemi ve belge
         unionfs-fuse wkhtmltopdf-bin
     )
@@ -131,7 +131,10 @@ kekik_kde() {
 }
 
 # ? Espanso (yapılandırma dotfiles'tan geldi)
+# * Hazır derlenmiş paket: kaynaktan derlemek çok uzun sürüyor. İstediği eski wxWidgets kitaplıkları önce kurulur
 espanso_kur() {
+    (cd "$DOTS/for_espanso" && makepkg -si --needed --noconfirm)
+    yay -S --needed --noconfirm espanso-wayland-bin
     espanso service register
     systemctl --user enable --now espanso.service
 }
