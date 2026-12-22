@@ -10,9 +10,9 @@ Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 | `Kabuk.sh` | Yalnız zsh, tmux, Vim (kurulumlar da çağırır) |
 | `KDE.sh` | Yalnız Kekik KDE: tema, yazı tipi, panel, kısayollar |
 | `Esitle.sh` | Kurulu sunucuları depoyla eşitler |
-| [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar, betiklerin ortak çıktı stili (`.local/lib/stil.sh`) |
+| [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar, betiklerin ortak çıktı stili (`.local/lib/KekikStil.sh`) |
 | [`for_proxmox/`](for_proxmox/README.md) | Proxmox rehberi ve node betikleri |
-| `testler/` | Betik testleri |
+| `tests/` | Betik testleri |
 
 ## Ne yapmak istiyorsan
 

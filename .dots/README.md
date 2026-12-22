@@ -82,7 +82,7 @@ Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, do
 | `.local/share/plasma`, `wallpapers/Kekik`, `icons/hicolor`, `.config/kscreenlockerrc` | Kekik Plasma stili, Genel Teması (açılış ve çıkış ekranı), duvar kâğıdı, kilit ekranı, başlatıcı simgesi; panel eklentileri |
 | `.themes/Kekik` | Kekik GTK teması (WhiteSur-Dark tabanlı, MIT): GTK 3 ve 4 uygulamaları |
 | `.gdbinit` | GDB dashboard |
-| `.local/bin` | `py_format`, `go_format` (biçimlendirici), `colorgrind` (renkli valgrind), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
-| `.local/lib/stil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
+| `.local/bin` | `py_format`, `go_format`, `sh_format` (biçimlendirici; sonuncusu Makefile'ı da denetler), `colorgrind` (renkli valgrind), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
+| `.local/lib/KekikStil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
 
 `etc/` makineye özgüdür (NetworkManager, tlp), betikler kopyalamaz.

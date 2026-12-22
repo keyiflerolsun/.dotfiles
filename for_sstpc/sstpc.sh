@@ -1,13 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
 # UNIX Sistemler için SSTPC Bağlantı Aracı
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../.dots/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
-    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+    || {
+        echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
+    }
 eval "$STIL"
-
 
 # ? Argüman kontrolü
 if [ "$#" -ne 3 ]; then
@@ -15,12 +16,10 @@ if [ "$#" -ne 3 ]; then
     exit 1
 fi
 
-
 # ? Argümanları değişkenlere ata
 KULLANICI_ADI=$1
 SIFRE=$2
 DOMAIN=$3
-
 
 # ? VPN bağlantısını başlat ve PID'yi al
 baslik "sstp vpn" "$DOMAIN"
@@ -29,14 +28,11 @@ bilgi vpn "bağlanıyor"
 sudo sstpc --log-level 4 --log-stderr --cert-warn --tls-ext --user "$KULLANICI_ADI" --password "$SIFRE" "$DOMAIN" usepeerdns require-mschap-v2 noauth noipdefault noccp refuse-eap refuse-pap refuse-mschap &
 VPN_PID=$!
 
-
 # ? Birkaç saniye bekleyin
 sleep 5
 
-
 # ? PPP VPN arayüzünü al
 VPN_ARAYUZ=$(ip addr show | grep 'inet.*ppp' | awk '{print $NF}' | head -n 1)
-
 
 # ? VPN IP adresini, gateway'i ve subnet'i al
 if [[ ! -z "$VPN_ARAYUZ" ]]; then
@@ -62,10 +58,10 @@ else
     exit 1
 fi
 
-
 # ? Temizlik fonksiyonu
 temizlik() {
-    echo; bilgi vpn "kapatılıyor"
+    echo
+    bilgi vpn "kapatılıyor"
 
     # ? Rota mevcutsa kaldır
     if ip route show | grep -q "$VPN_SUBNET via $VPN_IP"; then
@@ -81,10 +77,8 @@ temizlik() {
     echo
 }
 
-
 # ? CTRL+C basıldığında temizlik fonksiyonunu çalıştır
 trap temizlik SIGINT SIGTERM
-
 
 # ? Scripti süreç sonlanana kadar çalıştır
 wait $VPN_PID

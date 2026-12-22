@@ -18,7 +18,7 @@ else
     ZEMIN_MAVI='' ZEMIN_YESIL='' ZEMIN_KIRMIZI='' SOL='[' SAG=']'
 fi
 KARELER=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
-ETIKET=14   # etiket sütununun genişliği; uzun adlı liste kendi betiğinde büyütür
+ETIKET=14 # etiket sütununun genişliği; uzun adlı liste kendi betiğinde büyütür
 
 # ? Başlık ve satırlar ----------------------------------------------------------
 
@@ -55,7 +55,7 @@ hedefler() {
 
 # iyi | kotu | uyari | bilgi | sonuk <etiket> <değer>; dolgu elle: printf'in %-14s'i Türkçe harfte bayt sayar
 _satir() {
-    local bosluk=$(( ETIKET > ${#2} ? ETIKET - ${#2} : 0 ))
+    local bosluk=$((ETIKET > ${#2} ? ETIKET - ${#2} : 0))
     printf '    %s●%s %s%*s %s%s%s\n' "$1" "$SIFIR" "$2" "$bosluk" '' "$GRI" "$3" "$SIFIR"
 }
 iyi() { _satir "$YESIL" "$1" "${2:-}"; }
@@ -75,32 +75,39 @@ servis_kapsulu() {
 tablo() {
     local s h=() cizgi
     _GEN=()
-    for s in "$@"; do _GEN+=("${s##*:}"); h+=("$GRI$KALIN" "${s%:*}"); done
+    for s in "$@"; do
+        _GEN+=("${s##*:}")
+        h+=("$GRI$KALIN" "${s%:*}")
+    done
     satir "${h[@]}"
-    printf -v cizgi '%*s' $(( $(IFS=+; echo "$((${_GEN[*]}))") + 2 * (${#_GEN[@]} - 1) )) ''
+    printf -v cizgi '%*s' $(($(
+        IFS=+
+        echo "$((${_GEN[*]}))"
+    ) + 2 * (${#_GEN[@]} - 1))) ''
     printf '    %s%s%s\n' "$SOLUK" "${cizgi// /─}" "$SIFIR"
 }
 
 # satir <renk> <metin> [<renk> <metin>]...: sığmayan metin … ile kesilir; tablodan fazla hücre sona olduğu gibi eklenir
 satir() {
     local i=0 g m s=''
-    while (( $# )); do
+    while (($#)); do
         g=${_GEN[i]:-0} m=$2
-        (( g > 0 && ${#m} > g )) && m=${m:0:g-1}…
-        printf -v m '%s%*s' "$m" $(( g > ${#m} ? g - ${#m} : 0 )) ''
+        ((g > 0 && ${#m} > g)) && m=${m:0:g-1}…
+        printf -v m '%s%*s' "$m" $((g > ${#m} ? g - ${#m} : 0)) ''
         s+="$1$m$SIFIR  "
-        shift 2; i=$(( i + 1 ))
+        shift 2
+        i=$((i + 1))
     done
     printf '    %s\n' "${s%  }"
 }
 
 # cubuk <yüzde> <genişlik>: ■■■······
 cubuk() {
-    local n=$(( $1 * $2 / 100 )) dolu bos
-    (( $1 > 0 && n == 0 )) && n=1
-    (( n > $2 )) && n=$2
+    local n=$(($1 * $2 / 100)) dolu bos
+    (($1 > 0 && n == 0)) && n=1
+    ((n > $2)) && n=$2
     printf -v dolu '%*s' "$n" ''
-    printf -v bos '%*s' $(( $2 - n )) ''
+    printf -v bos '%*s' $(($2 - n)) ''
     printf '%s%s' "${dolu// /■}" "${bos// /·}"
 }
 
@@ -116,7 +123,11 @@ kurulum() {
     baslik "$1" "kurulum · $2"
     printf '\n'
     # * Uyarılar dosyada: alt kabukta ve çağrılan kurulumda verilen de sondaki özete girer
-    [[ -n ${KEKIK_UYARILAR:-} ]] || { KEKIK_UYARILAR=$(mktemp); export KEKIK_UYARILAR; _UST=1; }
+    [[ -n ${KEKIK_UYARILAR:-} ]] || {
+        KEKIK_UYARILAR=$(mktemp)
+        export KEKIK_UYARILAR
+        _UST=1
+    }
     if [[ -t 1 ]]; then
         mkdir -p ~/.cache
         _GUNLUK=~/.cache/${1// /-}-kurulum.log
@@ -130,9 +141,14 @@ kurulum() {
 
 # Parola adımlardan önce bir kez sorulur, uzun derlemede süresi dolmasın diye yenilenir
 sudo_ac() {
-    (( EUID == 0 )) && return
-    sudo -n true 2>/dev/null || sudo -v || { kotu sudo "yetki alınamadı"; exit 1; }
-    { while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done; } >/dev/null 2>&1 </dev/null &
+    ((EUID == 0)) && return
+    sudo -n true 2> /dev/null || sudo -v || {
+        kotu sudo "yetki alınamadı"; exit 1
+    }
+    { while kill -0 $$ 2> /dev/null; do
+        sudo -n true
+        sleep 50
+    done; } > /dev/null 2>&1 < /dev/null &
     _SUDO=$!
 }
 
@@ -140,18 +156,18 @@ sudo_ac() {
 adim() {
     local once
     _ADIM=$1 _ADIM_BASI=$SECONDS; shift
-    _SIRA=$(( _SIRA + 1 ))
+    _SIRA=$((_SIRA + 1))
     once=$(wc -l < "$KEKIK_UYARILAR")
     if [[ -z $_GUNLUK ]]; then
         printf '  %s/%s %s\n' "$_SIRA" "$_TOPLAM" "$_ADIM"
-        "$@" </dev/null
+        "$@" < /dev/null
     else
         printf '\n=== %s/%s %s\n' "$_SIRA" "$_TOPLAM" "$_ADIM" >> "$_GUNLUK"
         _don &
         _DONEN=$!
-        "$@" </dev/null >> "$_GUNLUK" 2>&1
+        "$@" < /dev/null >> "$_GUNLUK" 2>&1
         _dur
-        if (( $(wc -l < "$KEKIK_UYARILAR") > once )); then
+        if (($(wc -l < "$KEKIK_UYARILAR") > once)); then
             _adim_satiri "$SARI" ●
         else
             _adim_satiri "$YESIL" ●
@@ -169,35 +185,38 @@ uyar() {
 
 # bitti: süre, uyarılar ve günlüğün yeri
 bitti() {
-    local n s=$(( SECONDS - _BASLANGIC )) ozet
-    printf -v ozet '%d sn' $(( s % 60 ))
-    (( s >= 60 )) && ozet="$(( s / 60 )) dk $ozet"
+    local n s=$((SECONDS - _BASLANGIC)) ozet
+    printf -v ozet '%d sn' $((s % 60))
+    ((s >= 60)) && ozet="$((s / 60)) dk $ozet"
     n=$(wc -l < "$KEKIK_UYARILAR")
-    (( _UST && n )) && ozet+=" · $n uyarı"
+    ((_UST && n)) && ozet+=" · $n uyarı"
     [[ -n $_GUNLUK ]] && ozet+=" · günlük: ${_GUNLUK/#"$HOME"/\~}"
     printf '\n'
     iyi tamam "$ozet"
-    if (( _UST )); then while IFS= read -r s; do uyari uyarı "$s"; done < "$KEKIK_UYARILAR"; fi
+    if ((_UST)); then while IFS= read -r s; do uyari uyarı "$s"; done < "$KEKIK_UYARILAR"; fi
 }
 
 _adim_satiri() {
-    local s=$(( SECONDS - _ADIM_BASI )) bosluk=$(( ${#_ADIM} < 30 ? 30 - ${#_ADIM} : 0 ))
+    local s=$((SECONDS - _ADIM_BASI)) bosluk=$((${#_ADIM} < 30 ? 30 - ${#_ADIM} : 0))
     printf '\r\e[K  %s%s%s %s%*d/%d%s  %s%*s %s%d:%02d%s' "$1" "$2" "$SIFIR" "$MAVI$KALIN" "${#_TOPLAM}" "$_SIRA" "$_TOPLAM" "$SIFIR" \
-        "$_ADIM" "$bosluk" '' "$SOLUK" $(( s / 60 )) $(( s % 60 )) "$SIFIR"
+        "$_ADIM" "$bosluk" '' "$SOLUK" $((s / 60)) $((s % 60)) "$SIFIR"
 }
 
 _don() {
     local k
     printf '\e[?25l'
-    while kill -0 $$ 2>/dev/null; do
-        for k in "${KARELER[@]}"; do _adim_satiri "$MAVI" "$k"; sleep 0.1; done
+    while kill -0 $$ 2> /dev/null; do
+        for k in "${KARELER[@]}"; do
+            _adim_satiri "$MAVI" "$k"
+            sleep 0.1
+        done
     done
 }
 
 _dur() {
     [[ -n $_DONEN ]] || return 0
-    kill "$_DONEN" 2>/dev/null || true
-    wait "$_DONEN" 2>/dev/null || true
+    kill "$_DONEN" 2> /dev/null || true
+    wait "$_DONEN" 2> /dev/null || true
     _DONEN=''
     printf '\e[?25h'
 }
@@ -206,7 +225,7 @@ _dur() {
 _hata() {
     [[ $- == *e* || -z $_ADIM ]] && return
     local satir=${2%%$'\n'*}
-    (( ${#satir} > 60 )) && satir=${satir:0:59}…
+    ((${#satir} > 60)) && satir=${satir:0:59}…
     [[ $satir == '"$@"'* ]] && satir=başarısız
     satir="$_ADIM: $satir (kod $1)"
     # * Aynı hata işlevden çağırana dönerken yeniden bildirilir, bir kez yazılır
@@ -219,7 +238,7 @@ _cikis() {
     if [[ -n $_GUNLUK ]]; then
         exec >&"$_EKRAN" 2>&1
         _dur
-        if (( kod )) && [[ -n $_ADIM ]]; then
+        if ((kod)) && [[ -n $_ADIM ]]; then
             _adim_satiri "$KIRMIZI" ●
             printf '\n\n'
             sed "1,/^=== $_SIRA\//d" "$_GUNLUK" | tail -n 20 | while IFS= read -r s; do printf '    %s%s%s\n' "$SOLUK" "$s" "$SIFIR"; done
@@ -227,12 +246,12 @@ _cikis() {
             kotu durdu "$_ADIM · kod $kod · günlük: ${_GUNLUK/#"$HOME"/\~}"
         fi
         printf '\n'
-    elif (( kod )); then
+    elif ((kod)); then
         kotu durdu "${_ADIM:-kurulum} · kod $kod"
     fi
-    [[ -n $_SUDO ]] && kill "$_SUDO" 2>/dev/null
-    (( _UST )) && rm -f "$KEKIK_UYARILAR"
+    [[ -n $_SUDO ]] && kill "$_SUDO" 2> /dev/null
+    ((_UST)) && rm -f "$KEKIK_UYARILAR"
     # * Betik geçici dosya bırakıyorsa `temizlik` işlevini tanımlar
-    declare -F temizlik >/dev/null && temizlik
+    declare -F temizlik > /dev/null && temizlik
     exit "$kod"
 }

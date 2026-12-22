@@ -1,8 +1,8 @@
-# Depodan elle koşulanlar; sıfır makinenin kurulum komutları README'de. Çıktı stili .dots/.local/lib/stil.sh'de.
+# Depodan elle koşulanlar; sıfır makinenin kurulum komutları README'de. Çıktı stili .dots/.local/lib/KekikStil.sh'de.
 SHELL         := /bin/bash
 .SHELLFLAGS   := -euo pipefail -c
 .DEFAULT_GOAL := help
-STIL          := source .dots/.local/lib/stil.sh
+STIL          := source .dots/.local/lib/KekikStil.sh
 
 help:
 	@$(STIL)
@@ -40,7 +40,7 @@ zapret: ## Engel aşma komutları (for_zapret/cachyos)
 	@$(MAKE) --no-print-directory -C for_zapret/cachyos
 
 test: ## Betik testleri
-	@for t in testler/*_test.py; do python3 "$$t"; done
+	@for t in tests/*_test.py; do python3 "$$t"; done
 
 .ONESHELL:
 .PHONY: help desktop kde shell diff sync ping ram phone zapret test

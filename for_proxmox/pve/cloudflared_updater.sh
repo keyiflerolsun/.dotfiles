@@ -8,11 +8,15 @@ lock cloudflared_updater
 ONLY=${1:-}
 
 LOG_FILE=/var/log/cloudflared_updater.log
-NODES=(/etc/pve/nodes/*/); NODES=("${NODES[@]%/}"); NODES=("${NODES[@]##*/}")
+NODES=(/etc/pve/nodes/*/)
+NODES=("${NODES[@]%/}")
+NODES=("${NODES[@]##*/}")
 CTS=$(cluster_cts)
 if [[ -n $ONLY ]]; then
-    NODES=($(awk -v id="$ONLY" '$2 == id {print $1}' <<<"$CTS"))
-    (( ${#NODES[@]} )) || { kotu "CT $ONLY" "kümede yok" >&2; exit 1; }
+    mapfile -t NODES < <(awk -v id="$ONLY" '$2 == id {print $1}' <<< "$CTS")
+    ((${#NODES[@]})) || {
+        kotu "CT $ONLY" "kümede yok" >&2; exit 1
+    }
 fi
 
 ETIKET=26
@@ -20,10 +24,14 @@ banner "cloudflared güncelleme" "log: $LOG_FILE"
 echo
 bilgi kapsam "host ve çalışan CT'deki cloudflared yeni imajla yeniden kurulur"
 sonuk atlanan "Docker'ı olmayanlar, Compose, Swarm ve desteklenmeyen özel ayarlar"
-confirm 'Başlansın mı?' || { echo; sonuk iptal "hiçbir şey değişmedi"; echo; exit 0; }
+confirm 'Başlansın mı?' || {
+    echo
+    sonuk iptal "hiçbir şey değişmedi"
+    echo; exit 0
+}
 : > "$LOG_FILE" || exit 1
 
-remote_script=$(cat <<'REMOTE'
+remote_script=$(cat << 'REMOTE'
 #!/usr/bin/env bash
 set -euo pipefail
 if ! command -v docker >/dev/null 2>&1; then echo 'SKIP:docker-yok'; exit 20; fi
@@ -223,12 +231,19 @@ PY
 REMOTE
 )
 
-TOTAL=0; UPDATED=0; SKIPPED=0; FAILED=0
+TOTAL=0
+UPDATED=0
+SKIPPED=0
+FAILED=0
 child_pid=''
 cleanup() {
     trap - INT TERM
-    echo; kotu kesildi "uzaktaki işlem sürüyor olabilir; loga bakın"
-    [[ -z "$child_pid" ]] || { kill "$child_pid" 2>/dev/null || :; wait "$child_pid" 2>/dev/null || :; }
+    echo
+    kotu kesildi "uzaktaki işlem sürüyor olabilir; loga bakın"
+    [[ -z "$child_pid" ]] || {
+        kill "$child_pid" 2> /dev/null || :
+        wait "$child_pid" 2> /dev/null || :
+    }
     exit 130
 }
 trap cleanup INT TERM
@@ -238,23 +253,26 @@ run_target() {
     TOTAL=$((TOTAL + 1))
     outfile=$(mktemp)
     if [[ -n "$vmid" ]]; then
-        rsh "$node" "pct exec $vmid -- bash -s" >"$outfile" 2>&1 <<<"$remote_script" &
+        rsh "$node" "pct exec $vmid -- bash -s" > "$outfile" 2>&1 <<< "$remote_script" &
     else
-        rsh "$node" 'bash -s' >"$outfile" 2>&1 <<<"$remote_script" &
+        rsh "$node" 'bash -s' > "$outfile" 2>&1 <<< "$remote_script" &
     fi
     child_pid=$!
     spin_wait "$child_pid" "$label" "güncelleniyor" || rc=$?
     child_pid=''
     output=$(cat "$outfile")
-    { printf '\n[%s] %s (rc=%s)\n' "$(date -Is)" "$label @ $node" "$rc"; cat "$outfile"; } >> "$LOG_FILE"
+    {
+        printf '\n[%s] %s (rc=%s)\n' "$(date -Is)" "$label @ $node" "$rc"
+        cat "$outfile"
+    } >> "$LOG_FILE"
     rm -f "$outfile"
-    if (( rc == 20 )) && [[ "$output" == SKIP:* ]]; then
+    if ((rc == 20)) && [[ "$output" == SKIP:* ]]; then
         SKIPPED=$((SKIPPED + 1))
         sonuk "$label" "atlandı: ${output#SKIP:}"
-    elif (( rc == 0 )) && [[ "$output" == *'SKIP:already-latest'* ]]; then
+    elif ((rc == 0)) && [[ "$output" == *'SKIP:already-latest'* ]]; then
         SKIPPED=$((SKIPPED + 1))
         iyi "$label" "zaten güncel"
-    elif (( rc == 0 )); then
+    elif ((rc == 0)); then
         UPDATED=$((UPDATED + 1))
         iyi "$label" "güncellendi"
     else
@@ -273,15 +291,16 @@ for node in "${NODES[@]}"; do
         if [[ $status == running ]]; then
             run_target "$node" "$vmid" "$label"
         else
-            TOTAL=$((TOTAL + 1)); SKIPPED=$((SKIPPED + 1))
+            TOTAL=$((TOTAL + 1))
+            SKIPPED=$((SKIPPED + 1))
             sonuk "$label" "kapalı, atlandı"
         fi
-    done <<<"$CTS"
+    done <<< "$CTS"
 done
 
 echo
 OZET="toplam $TOTAL · güncellenen $UPDATED · atlanan $SKIPPED · hata $FAILED"
-if (( FAILED )); then kotu bitti "$OZET"; else iyi tamam "$OZET"; fi
+if ((FAILED)); then kotu bitti "$OZET"; else iyi tamam "$OZET"; fi
 sonuk log "$LOG_FILE"
 echo
-(( FAILED == 0 ))
+((FAILED == 0))

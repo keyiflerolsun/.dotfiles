@@ -5,8 +5,10 @@
 set -uo pipefail
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
-    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+    || {
+        echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
+    }
 eval "$STIL"
 ETIKET=22
 
@@ -16,7 +18,7 @@ PENCERE="${PENCERE:-30 days ago}"
 HEDEFLI=""
 
 yardim() {
-    cat <<EOF
+    cat << EOF
 ${KALIN}Kullanım:${SIFIR} $(basename "$0") [SEÇENEKLER]
 
 Tailscale'deki çevrimiçi Linux cihazlara bağlanıp sshd günlüğünden girişleri, başarısız denemeleri ve saldıran adresleri,
@@ -35,22 +37,36 @@ EOF
 
 while (($#)); do
     case "$1" in
-        -s | --pencere) PENCERE="$2"; shift ;;
-        -k | --hedefli) HEDEFLI="$2"; shift ;;
-        -u | --kullanici) SSH_KULLANICI="$2"; shift ;;
-        -t | --sure) SSH_SURE="$2"; shift ;;
+        -s | --pencere)
+            PENCERE="$2"; shift
+            ;;
+        -k | --hedefli)
+            HEDEFLI="$2"; shift
+            ;;
+        -u | --kullanici)
+            SSH_KULLANICI="$2"; shift
+            ;;
+        -t | --sure)
+            SSH_SURE="$2"; shift
+            ;;
         -h | --help) yardim ;;
-        *) kotu "bilinmeyen seçenek" "$1" >&2; exit 1 ;;
+        *)
+            kotu "bilinmeyen seçenek" "$1" >&2; exit 1
+            ;;
     esac
     shift
 done
 
-command -v jq >/dev/null || { kotu jq "yüklü değil" >&2; exit 1; }
+command -v jq > /dev/null || {
+    kotu jq "yüklü değil" >&2; exit 1
+}
 
 # ad|IP: yalnız çevrimiçi Linux cihazlar (kendisi dahil)
-mapfile -t CIHAZLAR < <(tailscale status --json 2>/dev/null | jq -r '
+mapfile -t CIHAZLAR < <(tailscale status --json 2> /dev/null | jq -r '
     [.Self] + [.Peer[]?] | .[] | select(.OS == "linux" and (.Online // true)) | "\(.HostName)|\(.TailscaleIPs[0])"' | sort)
-((${#CIHAZLAR[@]})) || { kotu tailscale "çevrimiçi Linux cihaz yok" >&2; exit 1; }
+((${#CIHAZLAR[@]})) || {
+    kotu tailscale "çevrimiçi Linux cihaz yok" >&2; exit 1
+}
 
 ag_turu() {
     case "$1" in
@@ -60,9 +76,8 @@ ag_turu() {
         *) echo WAN ;;
     esac
 }
-binlik() { sed -E ':a;s/([0-9])([0-9]{3})($|[^0-9])/\1.\2\3/;ta' <<<"$1"; }
-zaman() { sed -E 's/T/ /; s/([+-][0-9]{2}:?[0-9]{2}|Z)$//' <<<"$1"; }
-
+binlik() { sed -E ':a;s/([0-9])([0-9]{3})($|[^0-9])/\1.\2\3/;ta' <<< "$1"; }
+zaman() { sed -E 's/T/ /; s/([+-][0-9]{2}:?[0-9]{2}|Z)$//' <<< "$1"; }
 
 gecici=$(mktemp -d)
 trap 'rm -rf "$gecici"' EXIT
@@ -71,7 +86,7 @@ baslik "tailnet ssh denetimi" "${#CIHAZLAR[@]} cihaz · pencere: $PENCERE · $(d
 [[ -t 1 ]] && printf '\n    %staranıyor…%s' "$SOLUK" "$SIFIR"
 
 # Hedefte çalışır: TÜR|alanlar... satırları basar
-toplayici=$(cat <<'UZAK'
+toplayici=$(cat << 'UZAK'
 mkdir -p /run/sshd 2>/dev/null
 echo "DINLEME|$(ss -Hltn 'sport = :22' 2>/dev/null | awk '{print $4}' | sed -E 's/:22$//; s/^\[|\]$//g' | sort -u | tr '\n' ' ')"
 echo "AYAR|$(sshd -T 2>/dev/null | awk '$1=="passwordauthentication"{p=$2} $1=="permitrootlogin"{r=$2} END{print p"|"r}')"
@@ -100,22 +115,22 @@ grep 'Accepted ' <<<"$KAYIT" |
 UZAK
 )
 
-hedefli_re=$(tr ',' '|' <<<"$HEDEFLI")
+hedefli_re=$(tr ',' '|' <<< "$HEDEFLI")
 for c in "${CIHAZLAR[@]}"; do
     ad=${c%%|*} ip=${c##*|}
     (
         cikti=$(timeout "$((SSH_SURE + 20))" ssh -n -o BatchMode=yes -o ConnectTimeout="$SSH_SURE" -o StrictHostKeyChecking=accept-new \
             "$SSH_KULLANICI@$ip" "PENCERE='$PENCERE' HEDEFLI='$hedefli_re' bash --noprofile --norc -c $(printf '%q' "$toplayici")" \
-            2>"$gecici/$ad.hata")
+            2> "$gecici/$ad.hata")
         kod=$?
         if ((kod)) || [[ -z $cikti ]]; then
             neden="erişilemedi"
             ((kod == 124)) && neden="zaman aşımı"
             grep -qi "refused" "$gecici/$ad.hata" && neden="22 kapalı"
             grep -qi "denied" "$gecici/$ad.hata" && neden="anahtar reddedildi"
-            echo "HATA|$neden" >"$gecici/$ad"
+            echo "HATA|$neden" > "$gecici/$ad"
         else
-            echo "$cikti" >"$gecici/$ad"
+            echo "$cikti" > "$gecici/$ad"
         fi
     ) &
 done
@@ -145,7 +160,7 @@ for c in "${CIHAZLAR[@]}"; do
             HEDEFLI) hedefli+=("$a|$b|$d") ;;
             GIRIS) giris+=("$a|$b|$d|$e") ;;
         esac
-    done <"$gecici/$ad"
+    done < "$gecici/$ad"
 
     if [[ -n $hata ]]; then
         ((kapali++))
@@ -160,17 +175,24 @@ for c in "${CIHAZLAR[@]}"; do
     done
     [[ -z $dinleme ]] && acik="yok"
 
-    if ((${#hedefli[@]})) || ((basarisiz >= 50)); then durum=TEHDİT renk=$KIRMIZI; ((tehdit++))
-    elif ((basarisiz > 0 || gecersiz > 0)); then durum=UYARI renk=$SARI; ((uyari++))
-    else durum=TEMİZ renk=$YESIL; ((temiz++)); fi
+    if ((${#hedefli[@]})) || ((basarisiz >= 50)); then
+        durum=TEHDİT renk=$KIRMIZI
+        ((tehdit++))
+    elif ((basarisiz > 0 || gecersiz > 0)); then
+        durum=UYARI renk=$SARI
+        ((uyari++))
+    else
+        durum=TEMİZ renk=$YESIL
+        ((temiz++))
+    fi
 
     son="-"
     if ((${#giris[@]})); then
-        IFS='|' read -r z _ _ a <<<"${giris[-1]}"
+        IFS='|' read -r z _ _ a <<< "${giris[-1]}"
         son="${z:0:10} [$(ag_turu "$a")]"
         for g in "${giris[@]}"; do
-            IFS='|' read -r z y k a <<<"$g"
-            t=$(date -d "$z" +%s 2>/dev/null || echo 0)
+            IFS='|' read -r z y k a <<< "$g"
+            t=$(date -d "$z" +%s 2> /dev/null || echo 0)
             ((t >= simdi - 86400)) && son24+=("$ad|$z|$y|$k|$a")
         done
     fi
@@ -179,17 +201,28 @@ for c in "${CIHAZLAR[@]}"; do
 
     [[ $durum == TEMİZ ]] && continue
     satirlar=()
-    for h in "${hedefli[@]}"; do IFS='|' read -r z k a <<<"$h"; satirlar+=("kotu|hedefli|$k ($(zaman "$z") @ $a)"); done
+    for h in "${hedefli[@]}"; do
+        IFS='|' read -r z k a <<< "$h"
+        satirlar+=("kotu|hedefli|$k ($(zaman "$z") @ $a)")
+    done
     if ((${#saldiran[@]})); then
-        s=""; for x in "${saldiran[@]}"; do IFS='|' read -r n a <<<"$x"; s+="${s:+, }${n}× $a [$(ag_turu "$a")]"; done
+        s=""
+        for x in "${saldiran[@]}"; do
+            IFS='|' read -r n a <<< "$x"
+            s+="${s:+, }${n}× $a [$(ag_turu "$a")]"
+        done
         satirlar+=("bilgi|kaynak|$s")
     fi
     if ((${#kullanici[@]})); then
-        s=""; for x in "${kullanici[@]}"; do IFS='|' read -r n k <<<"$x"; s+="${s:+, }${n}× $k"; done
+        s=""
+        for x in "${kullanici[@]}"; do
+            IFS='|' read -r n k <<< "$x"
+            s+="${s:+, }${n}× $k"
+        done
         satirlar+=("bilgi|denenen|$s")
     fi
     for g in "${giris[@]}"; do
-        IFS='|' read -r z y k a <<<"$g"
+        IFS='|' read -r z y k a <<< "$g"
         [[ $(ag_turu "$a") == WAN ]] && satirlar+=("uyari|WAN girişi|$(zaman "$z") $k @ $a ($y)")
     done
     [[ -n $kaynak && $kaynak != journal ]] && satirlar+=("sonuk|günlük|$kaynak")
@@ -197,7 +230,7 @@ for c in "${CIHAZLAR[@]}"; do
 done
 
 for b in "${ayrintilar[@]}"; do
-    IFS='|' read -r tur etiket metin <<<"$b"
+    IFS='|' read -r tur etiket metin <<< "$b"
     if [[ $tur == bolum ]]; then bolum "$etiket$SIFIR  $SOLUK$metin"; else "$tur" "$etiket" "$metin"; fi
 done
 
@@ -205,7 +238,7 @@ if ((${#son24[@]})); then
     bolum "SON 24 SAATTE OPENSSH GİRİŞLERİ"
     tablo "CİHAZ:18" "ZAMAN:20" "KULLANICI:12" "KAYNAK:24" "AĞ:8" "YÖNTEM:10"
     for g in "${son24[@]}"; do
-        IFS='|' read -r ad z y k a <<<"$g"
+        IFS='|' read -r ad z y k a <<< "$g"
         satir "$MAVI" "$ad" '' "$(zaman "$z")" '' "$k" '' "$a" '' "$(ag_turu "$a")" "$SOLUK" "$y"
     done
 fi

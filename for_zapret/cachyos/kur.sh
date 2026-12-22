@@ -8,7 +8,7 @@ SURUM="v72.13"
 SHA256="25c74e6c5f48963fa244c2955e76694a07c39447245a0457e2efdc74b3317e68"
 BURASI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HEDEF="/opt/zapret"
-source "$BURASI/../../.dots/.local/lib/stil.sh"
+source "$BURASI/../../.dots/.local/lib/KekikStil.sh"
 
 GECICI=$(mktemp -d)
 temizlik() { rm -rf "$GECICI"; }
@@ -20,10 +20,10 @@ indir() {
 }
 
 yerlestir() {
-    systemctl stop zapret 2>/dev/null || true
+    systemctl stop zapret 2> /dev/null || true
     rm -rf "$HEDEF"
     mv "$GECICI/zapret-$SURUM" "$HEDEF"
-    "$HEDEF/install_bin.sh" >/dev/null
+    "$HEDEF/install_bin.sh" > /dev/null
     install -m 644 "$BURASI/config" "$HEDEF/config"
     install -m 644 "$BURASI/hosts-user-exclude.txt" "$HEDEF/ipset/zapret-hosts-user-exclude.txt"
 }

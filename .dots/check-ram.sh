@@ -3,8 +3,10 @@
 set -euo pipefail
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
-    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+    || {
+        echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
+    }
 eval "$STIL"
 
 baslik "bellek" "$(hostname)"
@@ -38,12 +40,12 @@ sudo dmidecode -t memory | awk '
 ' | while IFS='|' read -r yuva boyut hiz uretici parca rank; do
     [[ $boyut == boş ]] && renk=$SOLUK || renk=$YESIL
     satir '' "$yuva" "$renk" "$boyut" "$MAVI" "${hiz:--}" "$SARI" "${uretici:--}" '' "${parca:--}" '' "${rank:--}"
-  done
+done
 
 # ? Yuvaların durumu (lshw)
 bolum "YUVALAR"
 tablo "YUVA:28" "DURUM:8" "BOYUT:8" "SAAT:16" "GENİŞLİK:8" "SERİ NO:16"
-sudo lshw -C memory 2>/dev/null | awk -v OFS='|' '
+sudo lshw -C memory 2> /dev/null | awk -v OFS='|' '
   /^\s*\*-bank:/ {
     # önceki bankı yaz
     if (slot != "") {
@@ -93,13 +95,13 @@ sudo lshw -C memory 2>/dev/null | awk -v OFS='|' '
 ' | while IFS='|' read -r yuva durum boyut saat genislik seri; do
     [[ $durum == boş ]] && renk=$SOLUK || renk=$YESIL
     satir '' "$yuva" "$renk" "$durum" "$renk" "$boyut" "$MAVI" "$saat" '' "$genislik" "$SOLUK" "$seri"
-  done
+done
 
 # ? Dizi özeti (inxi)
 bolum "ÖZET"
-if command -v inxi >/dev/null 2>&1; then
-  if [[ -n $MAVI ]]; then inxi -m; else inxi -c 0 -m; fi
+if command -v inxi > /dev/null 2>&1; then
+    if [[ -n $MAVI ]]; then inxi -m; else inxi -c 0 -m; fi
 else
-  uyari inxi "yüklü değil: sudo pacman -S inxi"
+    uyari inxi "yüklü değil: sudo pacman -S inxi"
 fi
 echo
