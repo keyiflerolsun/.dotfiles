@@ -5,6 +5,7 @@ aynı fare, Türkçe Q klavyede AltGr'siz kısayollar. Kurulum betikleri (depo k
 ortak `Kabuk.sh`'ı çağırır (Oh My Zsh ve eklentileri, zsh/tmux/Vim dotfile'ları, Vim eklentileri, Python dil sunucusu, git kimliği).
 Kabuk dotfile'larının listesi yalnız `Kabuk.sh`'taki `DOTS` satırındadır; `CachyKDE.sh` ek olarak `.dots`'un tamamını (masaüstü
 ayarları, yazı tipleri) kopyalar. Makineye özgü kabuk ayarı `~/.zshrc.local`'da durur; `etc/` makineye özgüdür, kopyalanmaz.
+Deponun durduğu makinede dosyalar kopya yerine bağ olabilir (`ln -s`): o zaman hep günceldir, `Kabuk.sh` da bağa dokunmaz.
 `Esitle.sh` önce farkı gösterir, `-y` ile yazar; Proxmox node'unda CT'leri ve `for_proxmox/pve` betiklerini de eşitler.
 
 ## Birlikte nasıl çalışır
@@ -43,7 +44,8 @@ Makineye özgü ayarlar (alias'lar, sınırlar) `~/.zshrc.local`'da; ortak `.zsh
 ## tmux (`.tmux.conf` + `.tmux.conf.local`)
 
 [Oh my tmux!](https://github.com/gpakosz/.tmux) üstüne yalnız farklar `.tmux.conf.local`'da. Çubuk: solda oturum, ortada
-pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekranda kendiliğinden kısalır.
+pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekranda kendiliğinden kısalır. Pencere adında yeşil `●` Claude
+çalışıyor, kırmızı `!` onayını bekliyor (ya da zil çaldı) demektir.
 
 | Tuş (`Ctrl-b` sonra) | İş |
 |---|---|
@@ -56,7 +58,7 @@ pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekran
 | `g` | oturum seçici (bu makine ve ağdaki makineler) |
 | `v` | ekrandaki bağlantıyı seçip aç |
 | `Enter` / `p` | kopyalama modu (`v` seç, `y` kopyala) / yapıştır |
-| `Ctrl-s` / `Ctrl-r` | oturum düzenini kaydet / geri yükle (açılışta kendiliğinden yüklenir) |
+| `Ctrl-s` / `Ctrl-r` | oturum düzenini kaydet / geri yükle; Claude bölmeleri kaldığı konuşmayla açılır |
 | `I` / `u` | eklentileri kur / güncelle |
 
 Prefix'siz: `Alt-1`, `Alt-2`, `Alt-3` pencere ve bölmelere doğrudan geçer.
@@ -82,7 +84,7 @@ Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, do
 | `.local/share/plasma`, `wallpapers/Kekik`, `icons/hicolor`, `.config/kscreenlockerrc` | Kekik Plasma stili, Genel Teması (açılış ve çıkış ekranı), duvar kâğıdı, kilit ekranı, başlatıcı simgesi; panel eklentileri |
 | `.themes/Kekik` | Kekik GTK teması (WhiteSur-Dark tabanlı, MIT): GTK 3 ve 4 uygulamaları |
 | `.gdbinit` | GDB dashboard |
-| `.local/bin` | `py_format`, `go_format`, `sh_format` (biçimlendirici; sonuncusu Makefile'ı da denetler), `colorgrind` (renkli valgrind), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
+| `.local/bin` | `py_format`, `go_format`, `sh_format` (biçimlendirici; sonuncusu Makefile'ı da denetler), `colorgrind` (renkli valgrind), `claude_panes` (tmux'taki Claude oturumlarının durumu; çubuktaki işaret ve kayıttan sürdürme), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
 | `.local/lib/KekikStil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
 
 `etc/` makineye özgüdür (NetworkManager, tlp), betikler kopyalamaz.

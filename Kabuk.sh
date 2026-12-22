@@ -34,6 +34,8 @@ ayar_dosyalari() {
     YEREL=$(dirname "${BASH_SOURCE[0]:-/}")/.dots
     for f in "${DOTS[@]}"; do
         mkdir -p "$HOME/$(dirname "$f")"
+        # Depoya bağlı dosya zaten günceldir; install aynı dosyayı kopyalarken hata verir
+        [[ $HOME/$f -ef $YEREL/$f ]] && continue
         if [[ -f $YEREL/$f ]]; then install -m 644 "$YEREL/$f" "$HOME/$f"; else curl -fsSL "$HAM/$f" -o "$HOME/$f"; fi
     done
 }
