@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Zapret servisinin, nfqws'in, nftables kurallarının, Tailscale'in ve DNS'in durumunu; engelli sitelere erişimi gösterir.
 set -uo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/stil.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../.dots/.local/lib/stil.sh"
 
 baslik "zapret" "durum" "$(servis_kapsulu zapret)"
 

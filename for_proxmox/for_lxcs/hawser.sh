@@ -4,6 +4,10 @@
 #   HAWSER_TOKEN=<Dockhand'deki ortamın tokeni> bash hawser.sh
 # Dockhand'de ortam: bağlantı "hawser-standard", adres hedefin Tailscale IP'si, port 2376, aynı token.
 set -euo pipefail
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../../.dots/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
 : "${HAWSER_TOKEN:?HAWSER_TOKEN gerekli}"
 TS_IP=$(tailscale ip -4)
 
@@ -40,4 +44,8 @@ systemctl daemon-reload
 systemctl enable -q hawser-suzgec.service
 systemctl restart hawser-suzgec.service
 
-echo "$(hostname): hawser $(docker inspect -f '{{.State.Status}}' hawser) $TS_IP:2376"
+durum=$(docker inspect -f '{{.State.Status}}' hawser)
+baslik "hawser" "$(hostname)"
+echo
+if [[ $durum == running ]]; then iyi ajan "çalışıyor · $TS_IP:2376"; else kotu ajan "$durum · $TS_IP:2376"; fi
+echo

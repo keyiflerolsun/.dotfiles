@@ -6,7 +6,7 @@ Zapret, internet sağlayıcısının DPI ile yaptığı site engellerini paketle
 
 | Yer | Ne |
 |---|---|
-| `cachyos/` | CachyOS masaüstü: Makefile, kurulum, durum, ortak çıktı stili, ayar, Tailscale istisnası, DNS-over-TLS |
+| `cachyos/` | CachyOS masaüstü: Makefile, kurulum, durum, ayar, Tailscale istisnası, DNS-over-TLS |
 | `keenetic/config` | Keenetic router ayarı |
 
 ## Ne yapmak istiyorsan

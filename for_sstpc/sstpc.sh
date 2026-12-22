@@ -3,19 +3,15 @@
 
 # UNIX Sistemler için SSTPC Bağlantı Aracı
 
-# ? Renk tanımlamaları
-NC='\033[0m'          # * No Color
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-BLUE='\033[0;34m'
-PURPLE='\033[0;35m'
-CYAN='\033[0;36m'
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../.dots/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
 
 
 # ? Argüman kontrolü
 if [ "$#" -ne 3 ]; then
-    echo -e "${RED}[!] Kullanım: ${BLUE}$0 ${PURPLE}KULLANICI SIFRE DOMAIN${NC}"
+    kotu kullanım "$0 KULLANICI SIFRE DOMAIN"
     exit 1
 fi
 
@@ -27,7 +23,9 @@ DOMAIN=$3
 
 
 # ? VPN bağlantısını başlat ve PID'yi al
-echo -e "${YELLOW}[~] VPN bağlantısı kuruluyor...${NC}"
+baslik "sstp vpn" "$DOMAIN"
+echo
+bilgi vpn "bağlanıyor"
 sudo sstpc --log-level 4 --log-stderr --cert-warn --tls-ext --user "$KULLANICI_ADI" --password "$SIFRE" "$DOMAIN" usepeerdns require-mschap-v2 noauth noipdefault noccp refuse-eap refuse-pap refuse-mschap &
 VPN_PID=$!
 
@@ -47,41 +45,40 @@ if [[ ! -z "$VPN_ARAYUZ" ]]; then
     VPN_SUBNET=$(echo $VPN_GATEWAY | cut -d'.' -f1-3).0/16
     # VPN_SUBNET=$(echo $VPN_GATEWAY | cut -d'.' -f1-3).0/24
 
-    echo -e "${GREEN}[+] VPN bağlantısı kuruldu${NC}"
-    echo -e "${YELLOW}[i] VPN IP     : $VPN_IP${NC}"
-    echo -e "${YELLOW}[i] Gateway IP : $VPN_GATEWAY${NC}"
-    echo -e "${YELLOW}[i] SubNet     : $VPN_SUBNET${NC}"
+    iyi vpn "bağlandı · $VPN_ARAYUZ"
+    bilgi "ip" "$VPN_IP"
+    bilgi "gateway" "$VPN_GATEWAY"
+    bilgi "subnet" "$VPN_SUBNET"
 
     # Rota zaten varsa eklemeye çalışmadan önce kontrol et
     if ip route show | grep -q "$VPN_SUBNET via $VPN_IP"; then
-        echo -e "${YELLOW}[i] Rota zaten mevcut: $VPN_SUBNET via $VPN_IP${NC}"
+        iyi rota "zaten var: $VPN_SUBNET via $VPN_IP"
     else
         sudo ip route add $VPN_SUBNET via $VPN_IP dev $VPN_ARAYUZ
-        echo -e "${GREEN}[+] ${CYAN}$VPN_SUBNET${GREEN} ağı ${CYAN}$VPN_IP${GREEN} üzerinden route edildi.${NC}"
+        iyi rota "eklendi: $VPN_SUBNET via $VPN_IP"
     fi
 else
-    echo -e "${RED}[!] VPN bağlantısı başarısız oldu ya da PPP arayüzü oluşturulamadı.${NC}"
+    kotu vpn "bağlanamadı ya da PPP arayüzü oluşmadı"
     exit 1
 fi
 
 
 # ? Temizlik fonksiyonu
 temizlik() {
-    echo -e "${PURPLE}[~] VPN bağlantısı kapatılıyor ve yönlendirme kaldırılıyor...${NC}"
+    echo; bilgi vpn "kapatılıyor"
 
     # ? Rota mevcutsa kaldır
     if ip route show | grep -q "$VPN_SUBNET via $VPN_IP"; then
         sudo ip route del $VPN_SUBNET via $VPN_IP dev $VPN_ARAYUZ
-        echo -e "${CYAN}[-] Yönlendirme kaldırıldı.${NC}"
+        iyi rota kaldırıldı
     fi
 
     # ? Süreç çalışıyorsa sonlandır
     if ps -p $VPN_PID > /dev/null; then
         sudo kill $VPN_PID
-        echo -e "${BLUE}[-] VPN süreci sonlandırıldı.${NC}"
+        iyi vpn kapatıldı
     fi
-
-    echo -e "${GREEN}[+] Temizlik tamamlandı.${NC}"
+    echo
 }
 
 

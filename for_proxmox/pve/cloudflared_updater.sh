@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Kumedeki host'larda ve calisan LXC'lerde cloudflared kabini yeni imajla yeniden kurar; hata olursa eskisi geri gelir.
-# Kullanim: cloudflared_updater.sh [vmid]; vmid verilirse yalniz o calisan CT (sablon yenilemesindeki gecici CT).
+# Kümedeki host'larda ve çalışan LXC'lerde cloudflared container'ını yeni imajla yeniden kurar; hata olursa eskisi geri gelir.
+# Kullanım: cloudflared_updater.sh [vmid]; vmid verilirse yalnız o çalışan CT (şablon yenilemesindeki geçici CT).
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 set -uo pipefail
 need_pve
@@ -12,14 +12,15 @@ NODES=(/etc/pve/nodes/*/); NODES=("${NODES[@]%/}"); NODES=("${NODES[@]##*/}")
 CTS=$(cluster_cts)
 if [[ -n $ONLY ]]; then
     NODES=($(awk -v id="$ONLY" '$2 == id {print $1}' <<<"$CTS"))
-    (( ${#NODES[@]} )) || { echo -e "  ${C_RED}CT $ONLY kumede yok.${NC}" >&2; exit 1; }
+    (( ${#NODES[@]} )) || { kotu "CT $ONLY" "kümede yok" >&2; exit 1; }
 fi
 
-banner "🔄 CLOUDFLARED CLUSTER UPDATER" "Log: $LOG_FILE"
-echo -e "  ${C_YELLOW}Host ve calisan CT: mevcut cloudflared yeni image ile yeniden olusturulur.${NC}"
-echo -e "  ${DIM}Docker/CT yoksa atlanir; hostname hedef sistemden alinir.${NC}"
-echo -e "  ${DIM}Compose, Swarm ve desteklenmeyen ozel ayarlar guvenlik icin atlanir.${NC}\n"
-confirm 'Baslamak istiyor musunuz?' || { echo '  Iptal edildi.'; exit 0; }
+ETIKET=26
+banner "cloudflared güncelleme" "log: $LOG_FILE"
+echo
+bilgi kapsam "host ve çalışan CT'deki cloudflared yeni imajla yeniden kurulur"
+sonuk atlanan "Docker'ı olmayanlar, Compose, Swarm ve desteklenmeyen özel ayarlar"
+confirm 'Başlansın mı?' || { echo; sonuk iptal "hiçbir şey değişmedi"; echo; exit 0; }
 : > "$LOG_FILE" || exit 1
 
 remote_script=$(cat <<'REMOTE'
@@ -226,7 +227,7 @@ TOTAL=0; UPDATED=0; SKIPPED=0; FAILED=0
 child_pid=''
 cleanup() {
     trap - INT TERM
-    printf '\n  %bIslem kesildi. Uzak islem suruyor olabilir; logu kontrol edin.%b\n' "$C_RED" "$NC"
+    echo; kotu kesildi "uzaktaki işlem sürüyor olabilir; loga bakın"
     [[ -z "$child_pid" ]] || { kill "$child_pid" 2>/dev/null || :; wait "$child_pid" 2>/dev/null || :; }
     exit 130
 }
@@ -242,45 +243,45 @@ run_target() {
         rsh "$node" 'bash -s' >"$outfile" 2>&1 <<<"$remote_script" &
     fi
     child_pid=$!
-    spin_wait "$child_pid" "  ${DIM}│${NC} ${C_CYAN}${label}${NC} Guncelleniyor..." || rc=$?
+    spin_wait "$child_pid" "$label" "güncelleniyor" || rc=$?
     child_pid=''
     output=$(cat "$outfile")
     { printf '\n[%s] %s (rc=%s)\n' "$(date -Is)" "$label @ $node" "$rc"; cat "$outfile"; } >> "$LOG_FILE"
     rm -f "$outfile"
     if (( rc == 20 )) && [[ "$output" == SKIP:* ]]; then
         SKIPPED=$((SKIPPED + 1))
-        printf '\r  %b│%b %-31s %b⏭ %s%b\n' "$DIM" "$NC" "$label" "$DIM" "${output#SKIP:}" "$NC"
+        sonuk "$label" "atlandı: ${output#SKIP:}"
     elif (( rc == 0 )) && [[ "$output" == *'SKIP:already-latest'* ]]; then
         SKIPPED=$((SKIPPED + 1))
-        printf '\r  %b│%b %-31s %b⏭ Zaten guncel%b\n' "$DIM" "$NC" "$label" "$C_GREEN" "$NC"
+        iyi "$label" "zaten güncel"
     elif (( rc == 0 )); then
         UPDATED=$((UPDATED + 1))
-        printf '\r  %b│%b %-31s %b✅ Guncellendi%b\n' "$DIM" "$NC" "$label" "$C_GREEN" "$NC"
+        iyi "$label" "güncellendi"
     else
         FAILED=$((FAILED + 1))
-        printf '\r  %b│%b %-31s %b❌ Hata (log, rc=%s)%b\n' "$DIM" "$NC" "$label" "$C_RED" "$rc" "$NC"
+        kotu "$label" "hata (loga bakın, rc=$rc)"
     fi
 }
 
 for node in "${NODES[@]}"; do
-    printf '\n  %b┌──────────────────────────────────────────────────────────────┐%b\n' "$DIM" "$NC"
-    printf '  %b│%b %b🖥 NODE: %s%b\n' "$DIM" "$NC" "$C_MAGENTA" "$node" "$NC"
-    printf '  %b├──────────────────────────────────────────────────────────────┤%b\n' "$DIM" "$NC"
-    [[ -n $ONLY ]] || run_target "$node" '' '[HOST]'
+    bolum "${node^^}"
+    [[ -n $ONLY ]] || run_target "$node" '' host
     while IFS=$'\t' read -r ct_node vmid name status; do
         [[ $ct_node == "$node" ]] || continue
         [[ -z $ONLY || $vmid == "$ONLY" ]] || continue
-        label="[CT $vmid] ${name:0:14}"
+        label="CT $vmid ${name:0:16}"
         if [[ $status == running ]]; then
             run_target "$node" "$vmid" "$label"
         else
             TOTAL=$((TOTAL + 1)); SKIPPED=$((SKIPPED + 1))
-            printf '  %b│%b %-31s %b⏭ Kapali (atlandi)%b\n' "$DIM" "$NC" "$label" "$DIM" "$NC"
+            sonuk "$label" "kapalı, atlandı"
         fi
     done <<<"$CTS"
-    printf '  %b└──────────────────────────────────────────────────────────────┘%b\n' "$DIM" "$NC"
 done
-printf '\n  %bTamamlandi%b | Toplam: %d | Guncellenen: %d | Atlanan: %d | Hata: %d\n' \
-    "$C_GREEN" "$NC" "$TOTAL" "$UPDATED" "$SKIPPED" "$FAILED"
-printf '  %bLog: %s%b\n\n' "$DIM" "$LOG_FILE" "$NC"
+
+echo
+OZET="toplam $TOTAL · güncellenen $UPDATED · atlanan $SKIPPED · hata $FAILED"
+if (( FAILED )); then kotu bitti "$OZET"; else iyi tamam "$OZET"; fi
+sonuk log "$LOG_FILE"
+echo
 (( FAILED == 0 ))

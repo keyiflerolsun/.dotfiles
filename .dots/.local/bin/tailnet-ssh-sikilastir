@@ -5,8 +5,13 @@
 # Uzak hedefe betiğin kendisini --yerel ile gönderir: sertleştirme mantığı tek yerde.
 set -euo pipefail
 
-KALIN=$'\033[1m' SOLUK=$'\033[2m' SON=$'\033[0m'
-KIRMIZI=$'\033[1;31m' YESIL=$'\033[1;32m' SARI=$'\033[1;33m' CAMGOBEGI=$'\033[0;36m'
+# * Uzak hedefe stil bu betiğin önünde gider, orada ikinci kez aranmaz
+if ! declare -F baslik >/dev/null; then
+    # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+    STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+        || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+    eval "$STIL"
+fi
 
 SSH_KULLANICI="${SSH_KULLANICI:-root}"
 SSH_SURE="${SSH_SURE:-8}"
@@ -17,14 +22,14 @@ SYSCTL=/etc/sysctl.d/90-tailnet-ssh.conf
 
 yardim() {
     cat <<EOF
-${KALIN}Kullanım:${SON} $(basename "$0") [SEÇENEKLER] HEDEF...
+${KALIN}Kullanım:${SIFIR} $(basename "$0") [SEÇENEKLER] HEDEF...
          $(basename "$0") --durum HEDEF...
          $(basename "$0") --yerel            (hedefin kendisinde, root olarak)
 
-${SARI}Yalnız internete açık dış sunucular içindir;${SON} LAN'daki makinelerde (küme node'ları, CT'ler) kullanılmaz: LAN'dan SSH kapanır.
+${SARI}Yalnız internete açık dış sunucular içindir;${SIFIR} LAN'daki makinelerde (küme node'ları, CT'ler) kullanılmaz: LAN'dan SSH kapanır.
 
-OpenSSH'ı yalnız ${CAMGOBEGI}Tailscale adresi${SON} ve ${CAMGOBEGI}localhost${SON}'ta dinletir (dış ağ ve LAN'dan kapanır);
-${SARI}PermitRootLogin prohibit-password${SON}, ${SARI}PasswordAuthentication no${SON}, ${SARI}KbdInteractiveAuthentication no${SON}.
+OpenSSH'ı yalnız ${MAVI}Tailscale adresi${SIFIR} ve ${MAVI}localhost${SIFIR}'ta dinletir (dış ağ ve LAN'dan kapanır);
+${SARI}PermitRootLogin prohibit-password${SIFIR}, ${SARI}PasswordAuthentication no${SIFIR}, ${SARI}KbdInteractiveAuthentication no${SIFIR}.
 Tekrar çalıştırmak güvenlidir. Açılışta Tailscale'den önce başlasa da SSH açılır (socket: FreeBind, klasik: ip_nonlocal_bind).
 
 HEDEF: Tailscale makine adı ya da IP'si.
@@ -39,15 +44,15 @@ EOF
 # Hedefte çalışır: kökte, Tailscale bağlıyken
 yerel_sikilastir() {
     local zorla="$1" ip4 ip6 sunucu_ip yedek
-    [[ $EUID -eq 0 ]] || { echo "HATA: root gerekli" >&2; exit 1; }
-    command -v tailscale >/dev/null || { echo "HATA: tailscale yok" >&2; exit 1; }
+    [[ $EUID -eq 0 ]] || { kotu hata "root gerekli" >&2; exit 1; }
+    command -v tailscale >/dev/null || { kotu hata "tailscale yok" >&2; exit 1; }
     ip4=$(tailscale ip -4 2>/dev/null || true); ip6=$(tailscale ip -6 2>/dev/null || true)
-    [[ -n $ip4 ]] || { echo "HATA: Tailscale IPv4 adresi yok (bağlı mı?)" >&2; exit 1; }
+    [[ -n $ip4 ]] || { kotu hata "Tailscale IPv4 adresi yok (bağlı mı?)" >&2; exit 1; }
 
     # OpenSSH ile Tailscale dışı bir adresten bağlıysak yeniden başlatma bu oturumu keser
     sunucu_ip=$(awk '{print $3}' <<<"${SSH_CONNECTION:-}")
     if [[ -n $sunucu_ip && $sunucu_ip != "$ip4" && $sunucu_ip != "$ip6" && $sunucu_ip != 127.0.0.1 && $sunucu_ip != ::1 && $zorla != 1 ]]; then
-        echo "DUR: bu oturum $sunucu_ip üzerinden; uygulanırsa kopar. Tailscale'den bağlanın ya da --zorla verin." >&2
+        kotu durdu "bu oturum $sunucu_ip üzerinden; uygulanırsa kopar. Tailscale'den bağlanın ya da --zorla verin." >&2
         exit 2
     fi
 
@@ -100,14 +105,14 @@ C
     fi
 
     if ! sshd -t; then
-        echo "HATA: sshd yapılandırması geçersiz, eski hale dönüldü" >&2
+        kotu hata "sshd yapılandırması geçersiz, eski hale dönüldü" >&2
         geri_al; exit 1
     fi
     # sshd ilk okuduğu değeri kullanır: daha önce okunan bir dosya bu ayarları ezebilir
     local etkin
     etkin=$(sshd -T 2>/dev/null | awk '$1=="permitrootlogin"||$1=="passwordauthentication"||$1=="kbdinteractiveauthentication"{printf "%s=%s ", $1, $2}')
     if [[ $etkin != *"permitrootlogin=without-password"* || $etkin != *"passwordauthentication=no"* || $etkin != *"kbdinteractiveauthentication=no"* ]]; then
-        echo "HATA: etkin değerler beklenenden farklı ($etkin); ezen satırlar:" >&2
+        kotu hata "etkin değerler beklenenden farklı ($etkin); ezen satırlar:" >&2
         grep -nE "^\s*(PermitRootLogin|PasswordAuthentication|KbdInteractiveAuthentication)" /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf >&2
         geri_al; exit 1
     fi
@@ -119,28 +124,26 @@ C
         systemctl restart ssh.service 2>/dev/null || systemctl restart sshd.service
     fi
 
-    echo "tamam ($kip): $ip4${ip6:+ $ip6}"
+    iyi tamam "$kip · $ip4${ip6:+ · $ip6}"
     durum_yaz
 }
 
 # Hedefte çalışır: dinleme adresleri ve etkin kimlik doğrulama ayarları
 durum_yaz() {
     mkdir -p /run/sshd 2>/dev/null || true
-    echo "  dinlenen :22  $(ss -Hltn 'sport = :22' 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
-    echo "  sshd          $(sshd -T 2>/dev/null | awk '/^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) /{printf "%s=%s ", $1, $2}')"
-    echo "  Tailscale SSH $(tailscale debug prefs 2>/dev/null | sed -n 's/.*"RunSSH": *\([a-z]*\).*/\1/p')"
+    bilgi "dinlenen :22" "$(ss -Hltn 'sport = :22' 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
+    bilgi sshd "$(sshd -T 2>/dev/null | awk '/^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) /{printf "%s=%s ", $1, $2}')"
+    bilgi "Tailscale SSH" "$(tailscale debug prefs 2>/dev/null | sed -n 's/.*"RunSSH": *\([a-z]*\).*/\1/p')"
 }
 
 uzak() {
-    local islem="$1" hedef="$2" zorla="$3"
-    printf "${CAMGOBEGI}▸ %s${SON}\n" "$hedef"
-    if [[ $islem == durum ]]; then
-        ssh -o BatchMode=yes -o ConnectTimeout="$SSH_SURE" "$SSH_KULLANICI@$hedef" \
-            "bash -s -- --durum-yerel" <"$0"
-    else
-        ssh -o BatchMode=yes -o ConnectTimeout="$SSH_SURE" "$SSH_KULLANICI@$hedef" \
-            "bash -s -- --yerel $([[ $zorla == 1 ]] && echo --zorla)" <"$0"
-    fi
+    local islem="$1" hedef="$2" zorla="$3" bayrak=--yerel
+    [[ $zorla == 1 ]] && bayrak+=" --zorla"
+    [[ $islem == durum ]] && bayrak=--durum-yerel
+    bolum "$hedef"
+    # Karşı uçta terminal yok: renk buradaki çıktıya göre açılır
+    { printf '%s\n' "$STIL"; cat "$0"; } | ssh -o BatchMode=yes -o ConnectTimeout="$SSH_SURE" "$SSH_KULLANICI@$hedef" \
+        "${MAVI:+FORCE_COLOR=1 }bash -s -- $bayrak"
 }
 
 islem=sikilastir zorla=0 yerel=0 hedefler=()
@@ -153,7 +156,7 @@ while (($#)); do
         -f | --zorla) zorla=1 ;;
         -u | --kullanici) SSH_KULLANICI="$2"; shift ;;
         -t | --sure) SSH_SURE="$2"; shift ;;
-        -*) echo "bilinmeyen seçenek: $1" >&2; exit 1 ;;
+        -*) kotu "bilinmeyen seçenek" "$1" >&2; exit 1 ;;
         *) hedefler+=("$1") ;;
     esac
     shift
@@ -162,8 +165,10 @@ done
 if ((yerel)); then yerel_sikilastir "$zorla"; exit; fi
 ((${#hedefler[@]})) || yardim
 
+baslik "tailnet ssh sıkılaştırma" "$islem"
 hata=0
 for h in "${hedefler[@]}"; do
-    uzak "$islem" "$h" "$zorla" || { printf "${KIRMIZI}  başarısız: %s${SON}\n" "$h"; hata=1; }
+    uzak "$islem" "$h" "$zorla" || { kotu "$h" başarısız; hata=1; }
 done
+echo
 exit "$hata"

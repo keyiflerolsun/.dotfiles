@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ── Renkler  ───────────────────────────────────────────────────────────────────
-B=$'\033[1m';  Z=$'\033[0m'      # Bold / Reset
-R=$'\033[31m'; G=$'\033[32m'; Y=$'\033[33m'; C=$'\033[36m'
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
 
 # ── Yardımcılar ────────────────────────────────────────────────────────────────
 # Noktalı sayı -> Türkçe (virgüllü) yaz
@@ -22,7 +23,7 @@ hhmm() {
 
 # ── Batarya verisini oku (locale-safe) ─────────────────────────────────────────
 BAT_PATH="$(upower -e | grep -m1 BAT || true)"
-[[ -n "$BAT_PATH" ]] || { echo -e "${R}Batarya bulunamadı.${Z}"; exit 1; }
+[[ -n "$BAT_PATH" ]] || { kotu batarya bulunamadı; exit 1; }
 
 # upower çıktısını C locale ile (ondalık nokta) al
 UPOUT="$(LC_ALL=C upower -i "$BAT_PATH")"
@@ -48,7 +49,9 @@ read -r rate_w rem_h rem_m tot_h tot_m energy_now_wh energy_full_wh < <(
 
 # Geçerlilik kontrolü
 if [[ "$rate_w" == "0" ]]; then
-  echo -e "${R}Geçerli energy-rate okunamadı (0 W).${Z}"
+  baslik "batarya" "$(hostname)"
+  uyari güç "0 W okunuyor: şarjda ve dolu olabilir"
+  echo
   exit 2
 fi
 
@@ -58,9 +61,11 @@ rate_tr="$(fmt_tr "$(LC_NUMERIC=C printf '%.2f' "$rate_w")")"
 now_tr="$(fmt_tr "$(LC_NUMERIC=C printf '%.2f' "$energy_now_wh")")"
 full_tr="$(fmt_tr "$(LC_NUMERIC=C printf '%.2f' "$energy_full_wh")")"
 
-echo -e "\n${B}${C}Ortalama güç:${Z} ${rate_tr} W"
-echo -e "${G}Kalan süre  :${Z} $(hhmm "$rem_h" "$rem_m")  ( ${now_tr} Wh / ${rate_tr} W )"
-echo -e "${Y}Tam doluda  :${Z} $(hhmm "$tot_h" "$tot_m")  ( ${full_tr} Wh / ${rate_tr} W )"
+baslik "batarya" "$(hostname)"
+echo
+bilgi "ortalama güç" "$rate_tr W"
+iyi "kalan süre" "$(hhmm "$rem_h" "$rem_m") · $now_tr Wh"
+iyi "tam doluda" "$(hhmm "$tot_h" "$tot_m") · $full_tr Wh"
 
 # ── En çok güç tüketen süreçler (hızlı tahmin) ────────────────────────────────
 TOP_N=${TOP_N:-10}          # kaç süreç gösterilsin?
@@ -79,7 +84,7 @@ rapl_cpu_power_w() {
   e1=$(<"$rapl_base/energy_uj") || return 1
 
   # sayaç taşması olabilir; max_energy_range_uj ile düzelt
-  max=$(<"$rapl_base/max_energy_range_uj" 2>/dev/null || echo 0)
+  max=$(cat "$rapl_base/max_energy_range_uj" 2>/dev/null || echo 0)
   if (( e1 < e0 )) && (( max > 0 )); then
     e1=$(( e1 + max ))
   fi
@@ -91,11 +96,15 @@ rapl_cpu_power_w() {
 }
 
 print_top_consumers_fast() {
-  local base_w sum_pcpu mypid
+  local base_w sum_pcpu mypid temel
   mypid="$$"
 
   # Öncelik: RAPL CPU gücü; yoksa toplam batarya gücü (rate_w)
-  if base_w="$(rapl_cpu_power_w)"; then :; else base_w="$rate_w"; fi
+  if base_w="$(rapl_cpu_power_w)"; then
+    temel="Intel RAPL CPU paketi, ${SAMPLE_SEC} sn örnek"
+  else
+    base_w="$rate_w"; temel="toplam batarya gücü"
+  fi
 
   # --- Süreç listesini güvenli şekilde al (ps/top fallback) -------------------
   get_proc_table() {
@@ -156,7 +165,7 @@ print_top_consumers_fast() {
   # Kendi shell PID’ini ve "ps" sürecini filtrele; başlığı koru
   local psout
   if ! psout="$(get_proc_table)"; then
-    echo -e "${R}ps çıktısı alınamadı.${Z}"
+    kotu süreçler "ps çıktısı alınamadı"
     return
   fi
   psout="$(
@@ -167,49 +176,30 @@ print_top_consumers_fast() {
     ' <<<"$psout"
   )"
 
-  # Başlık + gövde
-  local header table
-  header="$(head -n1 <<<"$psout")"
+  local table
   table="$(tail -n +2 <<<"$psout")"
 
   # Toplam %CPU’yu hesapla (2. kolon)
   sum_pcpu="$(awk '{sum+=$2} END{printf "%.4f", sum+0}' <<<"$table")"
 
-  # Başlık
-  printf "\n%s%-7s  %-8s  %-10s  %s%s\n" "$B" "Watt" "CPU(%)" "PID" "Süreç" "$Z"
-  printf "%-7s  %-8s  %-10s  %s\n" "-----" "------" "----------" "-----"
-
-  # Renkli satırlar
-  awk -v base="$base_w" -v sum="$sum_pcpu" \
-      -v hi="${HI_FRAC:-0.30}" -v mid="${MID_FRAC:-0.10}" \
-      -v R="$R" -v Y="$Y" -v G="$G" -v Z="$Z" '
-      function color_for(w){
-        if (base>0) {
-          if (w >= base*hi)  return R;
-          if (w >= base*mid) return Y;
-          return G;
-        }
-        return G;
-      }
+  bolum "EN ÇOK GÜÇ TÜKETENLER"
+  tablo "WATT:7" "CPU %:7" "PID:9" "SÜREÇ:30"
+  local seviye w pcpu pid cmd renk
+  while IFS=$'\t' read -r seviye w pcpu pid cmd; do
+    case $seviye in yuksek) renk=$KIRMIZI ;; orta) renk=$SARI ;; *) renk=$YESIL ;; esac
+    satir "$renk" "$(fmt_tr "$w")" '' "$(fmt_tr "$pcpu")" "$SOLUK" "$pid" '' "$cmd"
+  done < <(LC_ALL=C awk -v base="$base_w" -v sum="$sum_pcpu" -v hi="$HI_FRAC" -v mid="$MID_FRAC" '
       {
-        pid=$1; pcpu=$2; $1=""; $2="";
-        sub(/^[ \t]+/,""); cmd=$0
-        if (sum>0) w = base * (pcpu / sum); else w = 0
-        c = color_for(w)
-        printf "%s%-7.2f%s  %-8.1f  %-10s  %s\n", c, w, Z, pcpu, pid, cmd
+        pid=$1; pcpu=$2; $1=""; $2=""
+        sub(/^[ \t]+/,"")
+        w = (sum>0) ? base * (pcpu / sum) : 0
+        s = (base>0 && w >= base*hi) ? "yuksek" : (base>0 && w >= base*mid) ? "orta" : "dusuk"
+        printf "%s\t%.2f\t%.1f\t%s\t%s\n", s, w, pcpu, pid, $0
       }
-  ' <<<"$table"
-
-  # Bilgi satırı
-  if [[ -n "${base_w}" ]]; then
-    if rapl_cpu_power_w >/dev/null 2>&1; then
-      echo -e "${G}(Temel güç: Intel RAPL CPU paketi ≈ ${base_w} W; örnek: ${SAMPLE_SEC}s)${Z}"
-    else
-      base_tr="$(fmt_tr "$(LC_NUMERIC=C printf '%.2f' "$base_w")")"
-      echo -e "${Y}(Temel güç: Toplam batarya gücü ≈ ${base_tr} W; süreç başına CPU paylaştırma)${Z}\n"
-    fi
-  fi
+  ' <<<"$table")
+  echo
+  sonuk "temel güç" "$(fmt_tr "$base_w") W · $temel; süreçlere CPU payıyla dağıtıldı"
+  echo
 }
-
 
 print_top_consumers_fast

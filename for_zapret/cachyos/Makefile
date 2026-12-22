@@ -1,8 +1,8 @@
-# Zapret yönetimi (CachyOS): kurulum kur.sh'de, durum ve erişim testi durum.sh'de, çıktı stili stil.sh'de.
+# Zapret yönetimi (CachyOS): kurulum kur.sh'de, durum ve erişim testi durum.sh'de, çıktı stili .dots/.local/lib/stil.sh'de.
 SHELL         := /bin/bash
 .SHELLFLAGS   := -euo pipefail -c
 .DEFAULT_GOAL := help
-STIL          := source ./stil.sh
+STIL          := source ../../.dots/.local/lib/stil.sh
 
 help:
 	@$(STIL)

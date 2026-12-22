@@ -1,51 +1,41 @@
 #!/usr/bin/env bash
-# pve/ betiklerinin ortak islevleri.
+# pve/ betiklerinin ortak işlevleri.
 
-export LC_ALL=C.UTF-8   # ${#s} ve ${s:0:n} bayt degil karakter saysin (Turkce harf, ■)
+export LC_ALL=C.UTF-8   # ${#s} ve ${s:0:n} bayt değil karakter saysın (Türkçe harf, ■)
 
-C_CYAN='\033[1;36m'; C_YELLOW='\033[1;33m'; C_GREEN='\033[1;32m'; C_RED='\033[1;31m'
-C_MAGENTA='\033[1;35m'; C_BLUE='\033[1;34m'; DIM='\033[1;30m'; NC='\033[0m'
+# * Çıktı stili: node'a Esitle.sh bu dizine koyar, depoda .dots altındadır
+PVE_DIZINI=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+if [[ -f $PVE_DIZINI/stil.sh ]]; then source "$PVE_DIZINI/stil.sh"; else source "$PVE_DIZINI/../../.dots/.local/lib/stil.sh"; fi
 
-# Genis karakter (emoji) tek sayilir; hucrelere yalniz ad ve sayi girer.
-vpad() {
-    local s=${1:0:$2}
-    printf '%s%*s' "$s" $(( $2 - ${#s} )) ''
-}
-
-bar() {
-    local n=$(( $1 * $2 / 100 )) s
-    (( $1 > 0 && n == 0 )) && n=1
-    (( n > $2 )) && n=$2
-    printf -v s '%*s' "$n" ''
-    printf '%s%*s' "${s// /■}" $(( $2 - n )) ''
-}
-
-# vizor (TERM=dumb) node'lari art arda bastigi icin ekran silinmez.
+# banner <ad> <alt metin>; vizor (TERM=dumb) node'ları art arda bastığı için ekran silinmez
 banner() {
     [[ -t 1 && $TERM != dumb ]] && clear
-    echo -e "\n  ${C_CYAN}$1${NC}  ${DIM}[$2]${NC}\n"
+    baslik "$1" "$2"
 }
+
+# yuzde <yüzde> <çubuk genişliği>: " 42% ■■■■······"
+yuzde() { printf '%3d%% %s' "$1" "$(cubuk "$1" "$2")"; }
 
 need_pve() {
     (( EUID == 0 )) && [[ -d /etc/pve/nodes ]] && return
-    echo 'Proxmox node uzerinde root olarak calistirin.' >&2
+    kotu proxmox "node üzerinde root olarak çalıştırın" >&2
     exit 1
 }
 
 lock() {
     exec 9>"/run/pve-$1.lock"
-    flock -n 9 || { echo -e "  ${C_RED}$1 zaten calisiyor.${NC}" >&2; exit 1; }
+    flock -n 9 || { kotu "$1" "zaten çalışıyor" >&2; exit 1; }
 }
 
 confirm() {
     local answer
-    echo -ne "  ${C_YELLOW}$1 (E/H): ${NC}"
+    printf '\n    %s%s (E/H):%s ' "$SARI" "$1" "$SIFIR"
     read -r answer
     [[ $answer == [Ee] ]]
 }
 
-# Node adi MagicDNS ile Tailscale IP'sine cozulur, Tailscale SSH tarayici onayi bekler; kume IP'si ve
-# pve'nin node basina tuttugu host anahtari kullanilir
+# Node adı MagicDNS ile Tailscale IP'sine çözülür, Tailscale SSH tarayıcı onayı bekler; küme IP'si ve
+# pve'nin node başına tuttuğu host anahtarı kullanılır
 rsh() {
     local ip
     ip=$(jq -r --arg n "$1" '.nodelist[$n].ip // empty' /etc/pve/.members 2>/dev/null)
@@ -53,19 +43,20 @@ rsh() {
         -o UserKnownHostsFile="/etc/pve/nodes/$1/ssh_known_hosts" "root@${ip:-$1}" "${@:2}"
 }
 
+# spin_wait <pid> <etiket> <metin>: iş bitene dek döner işaret; satır silinir, sonucu çağıran yazar
 spin_wait() {
-    local pid=$1 msg=$2 frame rc=0
-    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local pid=$1 frame rc=0 pad=$(( ETIKET > ${#2} ? ETIKET - ${#2} : 0 ))
     if [[ -t 1 ]]; then
         while kill -0 "$pid" 2>/dev/null; do
-            for frame in "${frames[@]}"; do
+            for frame in "${KARELER[@]}"; do
                 kill -0 "$pid" 2>/dev/null || break
-                printf '\r%b %b%s%b   ' "$msg" "$C_MAGENTA" "$frame" "$NC"
+                printf '\r\e[K    %s%s%s %s%*s %s%s%s' "$MAVI" "$frame" "$SIFIR" "$2" "$pad" '' "$GRI" "$3" "$SIFIR"
                 sleep 0.1
             done
         done
+        printf '\r\e[K'
     fi
-    # Ctrl+C wait'i erken dondurur; is bitene kadar beklenir
+    # Ctrl+C wait'i erken döndürür; iş bitene kadar beklenir
     while :; do
         rc=0; wait "$pid" || rc=$?
         kill -0 "$pid" 2>/dev/null || break
@@ -80,7 +71,7 @@ cluster_cts() {
         | sort -k1,1 -k2,2n
 }
 
-# storage.cfg bolumu: "tur: ad" basligi ve altindaki girintili satirlar
+# storage.cfg bölümü: "tür: ad" başlığı ve altındaki girintili satırlar
 storage_get() {
     awk -v s="$1" -v k="$2" '
         /^[a-z]+: / { cur = $2; if (cur == s) type = substr($1, 1, length($1) - 1); next }
@@ -88,12 +79,12 @@ storage_get() {
         END { if (k == "type" && type != "") print type }' /etc/pve/storage.cfg
 }
 
-# snapshot bolumleri haric ana bolum
+# snapshot bölümleri hariç ana bölüm
 guest_conf() {
     awk '/^\[/ {exit} {print}' "/etc/pve/$1/$2.conf" 2>/dev/null
 }
 
-# Kok disk: CT_STORE CT_SIZE CT_QUOTA CT_USED CT_DS CT_REFQUOTA CT_RAW CT_LOCK CT_TEMPLATE
+# Kök disk: CT_STORE CT_SIZE CT_QUOTA CT_USED CT_DS CT_REFQUOTA CT_RAW CT_LOCK CT_TEMPLATE
 ct_disk() {
     local vmid=$1 status=$2 conf rootfs volid path kb
     conf=$(guest_conf lxc "$vmid")
@@ -117,7 +108,7 @@ ct_disk() {
         CT_USED=$(timeout 5 du -sb "$path" 2>/dev/null | cut -f1)
     elif [[ -f $path ]]; then
         CT_RAW=$path
-        # raw imajda du sanal boyutu verir; gercek kullanim calisan CT'nin icinden
+        # raw imajda du sanal boyutu verir; gerçek kullanım çalışan CT'nin içinden
         [[ $status == running ]] && kb=$(pct exec "$vmid" -- df -k / 2>/dev/null | awk 'NR == 2 {print $3}')
         [[ -n $kb ]] && CT_USED=$(( kb * 1024 ))
     fi

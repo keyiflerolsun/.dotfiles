@@ -2,32 +2,28 @@
 
 set -euo pipefail
 
-# -------- Renkler --------
-BOLD="\033[1m"; RESET="\033[0m"
-FG_CYAN="\033[36m"; FG_YEL="\033[33m"; FG_MAG="\033[35m"
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
 
-line()  { printf "${FG_CYAN}───────────────────────────────────────────────────────────────────────────────────────────────────────────${RESET}\n"; }
-title() { printf "${BOLD}${FG_MAG}%s${RESET}\n" "$1"; line; }
+baslik "bellek" "$(hostname)"
 
-printf "\n"
-
-# -------- dmidecode --------
-title "dmidecode"
-
-printf "${BOLD}${FG_YEL}%-34s %-8s %-18s %-12s %-24s %-6s${RESET}\n" \
-  "Slot" "Size" "Configured Speed" "Vendor" "Part Number" "Rank"
-
+# ? Modüller (dmidecode)
+bolum "MODÜLLER"
+sudo -v
+tablo "YUVA:28" "BOYUT:8" "HIZ:12" "ÜRETİCİ:14" "PARÇA NO:24" "RANK:4"
 sudo dmidecode -t memory | awk '
-  BEGIN{slot=""; size=""; cfgspd=""; vendor=""; part=""; rank=""}
+  BEGIN{OFS="|"; slot=""; size=""; cfgspd=""; vendor=""; part=""; rank=""}
   /^Memory Device/ {
     if (slot!="" || size!="" || cfgspd!="" || vendor!="" || part!="" || rank!="") {
-      printf "%-34s %-8s %-18s %-12s %-24s %-6s\n", slot, size, cfgspd, vendor, part, rank;
+      print slot, size, cfgspd, vendor, part, rank;
     }
     slot=""; size=""; cfgspd=""; vendor=""; part=""; rank="";
   }
   /^[[:space:]]*Locator:/ && $0 !~ /Bank/ {idx=index($0,":"); slot=substr($0,idx+2)}
   /^[[:space:]]*Size:/ {
-    if ($0 ~ /No Module Installed/) size="Empty";
+    if ($0 ~ /No Module Installed/) size="boş";
     else { split($0,a,": "); size=a[2]; }
   }
   /^[[:space:]]*Configured Memory Speed:/ {split($0,a,": "); cfgspd=a[2]}
@@ -36,34 +32,32 @@ sudo dmidecode -t memory | awk '
   /^[[:space:]]*Rank:/ {split($0,a,": "); rank=a[2]}
   END{
     if (slot!="" || size!="" || cfgspd!="" || vendor!="" || part!="" || rank!="") {
-      printf "%-34s %-8s %-18s %-12s %-24s %-6s\n", slot, size, cfgspd, vendor, part, rank;
+      print slot, size, cfgspd, vendor, part, rank;
     }
   }
-'
+' | while IFS='|' read -r yuva boyut hiz uretici parca rank; do
+    [[ $boyut == boş ]] && renk=$SOLUK || renk=$YESIL
+    satir '' "$yuva" "$renk" "$boyut" "$MAVI" "${hiz:--}" "$SARI" "${uretici:--}" '' "${parca:--}" '' "${rank:--}"
+  done
 
-printf "\n"
-
-# -------- lshw --------
-title "lshw"
-
-printf "${BOLD}${FG_YEL}%-34s %-10s %-9s %-16s %-8s %-16s${RESET}\n" \
-  "Slot" "State" "Size" "Clock" "Width" "Serial"
-
-sudo lshw -C memory 2>/dev/null | awk -v fmt="%-34s %-10s %-9s %-16s %-8s %-16s\n" '
+# ? Yuvaların durumu (lshw)
+bolum "YUVALAR"
+tablo "YUVA:28" "DURUM:8" "BOYUT:8" "SAAT:16" "GENİŞLİK:8" "SERİ NO:16"
+sudo lshw -C memory 2>/dev/null | awk -v OFS='|' '
   /^\s*\*-bank:/ {
     # önceki bankı yaz
     if (slot != "") {
       if (desc ~ /SODIMM/ || desc ~ /\[empty\]/) {
         if (desc ~ /\[empty\]/) {
-          state="Empty"; size="-"; speed="-"; width="-"; serial="-"
+          state="boş"; size="-"; speed="-"; width="-"; serial="-"
         } else {
-          state="SODIMM"
+          state="dolu"
           if (size=="") size="-"
           if (speed=="") speed="-"
           if (width=="") width="-"
           if (serial=="") serial="-"
         }
-        printf fmt, slot, state, size, speed, width, serial
+        print slot, state, size, speed, width, serial
       }
     }
     # sıfırla
@@ -84,28 +78,28 @@ sudo lshw -C memory 2>/dev/null | awk -v fmt="%-34s %-10s %-9s %-16s %-8s %-16s\
     if (slot != "") {
       if (desc ~ /SODIMM/ || desc ~ /\[empty\]/) {
         if (desc ~ /\[empty\]/) {
-          state="Empty"; size="-"; speed="-"; width="-"; serial="-"
+          state="boş"; size="-"; speed="-"; width="-"; serial="-"
         } else {
-          state="SODIMM"
+          state="dolu"
           if (size=="") size="-"
           if (speed=="") speed="-"
           if (width=="") width="-"
           if (serial=="") serial="-"
         }
-        printf fmt, slot, state, size, speed, width, serial
+        print slot, state, size, speed, width, serial
       }
     }
   }
-'
+' | while IFS='|' read -r yuva durum boyut saat genislik seri; do
+    [[ $durum == boş ]] && renk=$SOLUK || renk=$YESIL
+    satir '' "$yuva" "$renk" "$durum" "$renk" "$boyut" "$MAVI" "$saat" '' "$genislik" "$SOLUK" "$seri"
+  done
 
-printf "\n"
-
-# -------- inxi --------
-title "inxi"
+# ? Dizi özeti (inxi)
+bolum "ÖZET"
 if command -v inxi >/dev/null 2>&1; then
-  inxi -m
+  if [[ -n $MAVI ]]; then inxi -m; else inxi -c 0 -m; fi
 else
-  printf "${FG_YEL}Uyarı:${RESET} inxi yüklü değil. Kurulum: ${BOLD}sudo pacman -S inxi${RESET}\n"
+  uyari inxi "yüklü değil: sudo pacman -S inxi"
 fi
-
-printf "\n"
+echo

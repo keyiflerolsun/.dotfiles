@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Node yapilandirmasinin tar.gz yedegi. Arsivde anahtar ve kabuk gecmisi var: yalniz root okur.
+# Node yapılandırmasının tar.gz yedeği. Arşivde anahtar ve kabuk geçmişi var: yalnız root okur.
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 need_pve
 lock backup
@@ -16,25 +16,22 @@ CHECK_LIST=(
     /var/spool/cron/crontabs
 )
 
-banner "📦 KEKIK BACKUP MANAGER" "Node: $(hostname)"
-echo -e "  ${C_YELLOW}⚙  SISTEM YAPILANDIRMASI YEDEKLENIYOR${NC}"
-echo -e "  ${DIM}┌─────────────────────────────────────────────────────────────┐${NC}"
+banner "node yedeği" "$(hostname)"
+echo
 
 declare -a TARGETS=() MISSING=()
 for item in "${CHECK_LIST[@]}"; do
     [[ -e $item ]] && TARGETS+=("$item") || MISSING+=("$item")
 done
-echo -e "  ${DIM}│${NC} 🔍 ${C_CYAN}Hedef Dosya Analizi:${NC}"
-echo -e "  ${DIM}│${NC}    ${C_GREEN}✔ Eklendi:${NC} ${DIM}$(IFS=,; echo "${TARGETS[*]}"),durum/${NC}"
-(( ${#MISSING[@]} )) && echo -e "  ${DIM}│${NC}    ${C_YELLOW}⚠ Bulunamadi (Atlandi):${NC} ${DIM}$(IFS=,; echo "${MISSING[*]}")${NC}"
-echo -e "  ${DIM}│${NC}"
+iyi eklendi "$(IFS=' '; echo "${TARGETS[*]}") durum"
+(( ${#MISSING[@]} )) && uyari bulunamadı "$(IFS=' '; echo "${MISSING[*]}")"
 
 mkdir -p "$BACKUP_DIR"
 ERR_FILE=$(mktemp)
 STATE=$(mktemp -d)
 trap 'rm -rf "$ERR_FILE" "$STATE"' EXIT
 
-# /etc/pve'nin kaynagi config.db (canli dosya, sqlite ile tutarli kopya); ZFS ozellikleri havuzun icinde durur
+# /etc/pve'nin kaynağı config.db (canlı dosya, sqlite ile tutarlı kopya); ZFS özellikleri havuzun içinde durur
 mkdir "$STATE/durum"
 sqlite3 /var/lib/pve-cluster/config.db ".backup '$STATE/durum/config.db'" 2>>"$ERR_FILE"
 zfs get -H -s local -o name,property,value all > "$STATE/durum/zfs-ozellikleri.txt" 2>>"$ERR_FILE"
@@ -44,22 +41,15 @@ pveversion -v > "$STATE/durum/pveversion.txt" 2>>"$ERR_FILE"
 lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,LABEL,MOUNTPOINT > "$STATE/durum/lsblk.txt" 2>>"$ERR_FILE"
 
 tar -czf "$BACKUP_FILE" --warning=no-file-changed "${TARGETS[@]}" -C "$STATE" durum 2>>"$ERR_FILE" &
-spin_wait $! "  ${DIM}│${NC} ${C_BLUE}[TAR]${NC} Sistem dosyalari arsivleniyor..."
+spin_wait $! arşiv "paketleniyor"
 rc=$?
 
-# tar 1: okurken degisen dosya, arsiv gecerli
-if (( rc <= 1 )); then
-    echo -e "\r  ${DIM}│${NC} ${C_BLUE}[TAR]${NC} ${C_GREEN}✅ Arsiv basariyla paketlendi.           ${NC}"
-else
-    rm -f "$BACKUP_FILE"
-    echo -e "\r  ${DIM}│${NC} ${C_BLUE}[TAR]${NC} ${C_RED}❌ Arsivleme hatasi (rc=${rc}):${NC} $(tail -1 "$ERR_FILE")"
-fi
-echo -e "  ${DIM}└─────────────────────────────────────────────────────────────┘${NC}\n"
-
+# tar 1: okurken değişen dosya, arşiv geçerli
 if (( rc > 1 )); then
-    echo -e "  ${C_RED}❌ Yedekleme islemi basarisiz oldu!${NC}\n"
+    rm -f "$BACKUP_FILE"
+    kotu arşiv "paketlenemedi (rc=$rc): $(tail -1 "$ERR_FILE")"; echo
     exit 1
 fi
-echo -e "  ${C_GREEN}✅ Yedekleme Islemi Basariyla Tamamlandi!${NC}"
-echo -e "  ${DIM}📁 Konum :${NC} ${C_CYAN}${BACKUP_FILE}${NC}"
-echo -e "  ${DIM}⚖  Boyut :${NC} ${C_YELLOW}$(numfmt --to=iec "$(stat -c %s "$BACKUP_FILE")")${NC}\n"
+iyi arşiv "$BACKUP_FILE"
+iyi boyut "$(numfmt --to=iec "$(stat -c %s "$BACKUP_FILE")")"
+echo

@@ -9,39 +9,64 @@
 
 set -euo pipefail
 
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
+
 # Esitle.sh sunuculara aynı listeyi yazar ve onu bu satırdan okur
-DOTS=(.zshrc .tmux.conf .tmux.conf.local .vimrc .vim/doc/kisayol.txt .vim/plugin/stdheader.vim)
+DOTS=(.zshrc .tmux.conf .tmux.conf.local .vimrc .vim/doc/kisayol.txt .vim/plugin/stdheader.vim .local/lib/stil.sh)
 HAM=https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots
 
 # ? Oh My Zsh (--unattended zsh açmaz, kabuğu değiştirmez) ve .zshrc'deki eklentilerden depoda gelmeyen üçü
-[[ -d ~/.oh-my-zsh ]] || sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-EKLENTI=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins
-for depo in zsh-users/zsh-syntax-highlighting zsh-users/zsh-autosuggestions Aloxaf/fzf-tab; do
-  [[ -d $EKLENTI/${depo#*/} ]] || git clone -q --depth 1 "https://github.com/$depo" "$EKLENTI/${depo#*/}"
-done
+zsh_ortami() {
+  [[ -d ~/.oh-my-zsh ]] || sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  EKLENTI=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins
+  for depo in zsh-users/zsh-syntax-highlighting zsh-users/zsh-autosuggestions Aloxaf/fzf-tab; do
+    [[ -d $EKLENTI/${depo#*/} ]] || git clone -q --depth 1 "https://github.com/$depo" "$EKLENTI/${depo#*/}"
+  done
+}
 
-# ? Dotfile'lar (Oh My Zsh'ın yazdığı .zshrc burada depodakiyle değişir)
-for f in "${DOTS[@]}"; do
-  mkdir -p "$HOME/$(dirname "$f")" && curl -fsSL "$HAM/$f" -o "$HOME/$f"
-done
+# ? Dotfile'lar (Oh My Zsh'ın yazdığı .zshrc burada depodakiyle değişir); depodan koşulursa yanındaki .dots'tan
+ayar_dosyalari() {
+  YEREL=$(dirname "${BASH_SOURCE[0]:-/}")/.dots
+  for f in "${DOTS[@]}"; do
+    mkdir -p "$HOME/$(dirname "$f")"
+    if [[ -f $YEREL/$f ]]; then install -m 644 "$YEREL/$f" "$HOME/$f"; else curl -fsSL "$HAM/$f" -o "$HOME/$f"; fi
+  done
+}
 
 # ? Vim eklentileri (vim-plug, ~/.vimrc'deki liste)
 # * </dev/null: `curl | bash` koşusunda vim -es betiğin kalanını stdin'den komut diye okur, bash sonra "q: command not found" ile durur
-vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' -c 'qa!' </dev/null || true
+vim_eklentileri() {
+  vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' -c 'qa!' </dev/null || true
 
-# * fzf: Debian/Ubuntu deposundaki sürüm eski (Ubuntu 24.04 0.44, Debian 13 0.60; tmux-oturum'un ctrl-g'si "unknown action: transform"
-#   verir); vim-plug'ın indirdiği güncel binary ~/.local/bin'den önce bulunur, PlugUpdate onu güncel tutar
-if [[ -x ~/.vim/plugged/fzf/bin/fzf ]]; then
-  mkdir -p ~/.local/bin && ln -sf ~/.vim/plugged/fzf/bin/fzf ~/.local/bin/fzf
-fi
+  # * fzf: Debian/Ubuntu deposundaki sürüm eski (Ubuntu 24.04 0.44, Debian 13 0.60; tmux-oturum'un ctrl-g'si "unknown action: transform"
+  #   verir); vim-plug'ın indirdiği güncel binary ~/.local/bin'den önce bulunur, PlugUpdate onu güncel tutar
+  if [[ -x ~/.vim/plugged/fzf/bin/fzf ]]; then
+    mkdir -p ~/.local/bin && ln -sf ~/.vim/plugged/fzf/bin/fzf ~/.local/bin/fzf
+  fi
+}
 
 # * Python dil sunucusu (pylsp-all); C'ninki clangd paketinden
-(D=~/.local/share/vim-lsp-settings/servers/pylsp-all; mkdir -p $D && cd $D && bash ~/.vim/plugged/vim-lsp-settings/installer/install-pylsp-all.sh) || true
+dil_sunucusu() {
+  (D=~/.local/share/vim-lsp-settings/servers/pylsp-all; mkdir -p "$D" && cd "$D" && bash ~/.vim/plugged/vim-lsp-settings/installer/install-pylsp-all.sh) || uyar "Python dil sunucusu kurulamadı"
+}
 
 # ? Git
 # * Kimlik yalnız ad ve e-postanın ikisi de boşsa yazılır; biri varsa ötekini eklemek iki kişiyi karıştırırdı
-if ! git config --global user.name >/dev/null && ! git config --global user.email >/dev/null; then
-  git config --global user.name "keyiflerolsun"
-  git config --global user.email "keyiflerolsun@gmail.com"
-fi
-git config --global credential.helper "cache --timeout=36000"
+git_kimligi() {
+  if ! git config --global user.name >/dev/null && ! git config --global user.email >/dev/null; then
+    git config --global user.name "keyiflerolsun"
+    git config --global user.email "keyiflerolsun@gmail.com"
+  fi
+  git config --global credential.helper "cache --timeout=36000"
+}
+
+kurulum "kekik kabuk" "zsh, tmux, Vim" 5
+adim "Oh My Zsh ve eklentileri" zsh_ortami
+adim "zsh, tmux ve Vim ayarları" ayar_dosyalari
+adim "Vim eklentileri" vim_eklentileri
+adim "Python dil sunucusu" dil_sunucusu
+adim "Git" git_kimligi
+bitti

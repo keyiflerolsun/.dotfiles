@@ -1,18 +1,21 @@
 #!/bin/bash
 
 set -e
+# ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/../../.dots/.local/lib/stil.sh" 2>/dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/stil.sh || cat ~/.local/lib/stil.sh) \
+    || { echo "stil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1; }
+eval "$STIL"
 
 CONTAINER_NAME="mongodb"
 IMAGE_NAME="mongo:latest"
 
-# --- KONTROL BLOĞU ---
+baslik "mongodb güncelleme" "$IMAGE_NAME"
+echo
+
 if ! docker ps -a --format '{{.Names}}' | grep -Eq "^${CONTAINER_NAME}\$"; then
-    echo "❌ Hata: '$CONTAINER_NAME' isminde bir container bulunamadı!"
+    kotu container "$CONTAINER_NAME bulunamadı"
     exit 1
 fi
-# ---------------------
-
-echo "▶ Mevcut container yapılandırması yedekleniyor..."
 
 # Volume'ları hem 'volume' hem 'bind' tipinde olacak şekilde yakalıyoruz
 MOUNT_ARGS=$(docker inspect "$CONTAINER_NAME" --format '
@@ -25,20 +28,20 @@ MOUNT_ARGS=$(docker inspect "$CONTAINER_NAME" --format '
   {{end}}')
 
 if [ -z "$MOUNT_ARGS" ]; then
-    echo "⚠ Uyarı: Hiçbir volume bulunamadı! Veri kaybı yaşayabilirsiniz."
-    read -p "Devam etmek istiyor musunuz? (y/n) " -n 1 -r
+    uyari volume "hiç volume yok, veri kaybolabilir"
+    read -p "    Devam edilsin mi? (E/H) " -n 1 -r </dev/tty
     echo
-    [[ ! $REPLY =~ ^[Yy]$ ]] && exit 1
+    [[ ! $REPLY =~ ^[Ee]$ ]] && exit 1
 fi
 
-echo "▶ Container durduruluyor ve siliniyor..."
-docker stop "$CONTAINER_NAME"
-docker rm "$CONTAINER_NAME"
+# * Yeni imaj eski container silinmeden çekilir: indirme düşerse çalışan servis yerinde kalır
+bilgi imaj "çekiliyor"
+docker pull -q "$IMAGE_NAME" >/dev/null
+iyi imaj "$IMAGE_NAME"
 
-echo "▶ Yeni image çekiliyor..."
-docker pull "$IMAGE_NAME"
-
-echo "▶ MongoDB başlatılıyor..."
+docker stop "$CONTAINER_NAME" >/dev/null
+docker rm "$CONTAINER_NAME" >/dev/null
+iyi eski "durduruldu ve silindi"
 
 docker run -d \
   --name "$CONTAINER_NAME" \
@@ -49,8 +52,10 @@ docker run -d \
   -e "GLIBC_TUNABLES=glibc.cpu.hwcaps=-SHSTK" \
   $MOUNT_ARGS \
   "$IMAGE_NAME" \
-  --auth
+  --auth >/dev/null
 
-echo "✅ İşlem tamamlandı. Loglar kontrol ediliyor..."
+iyi yeni "başlatıldı"
+
+bolum "SON LOGLAR"
 sleep 2
 docker logs --tail 20 "$CONTAINER_NAME"
