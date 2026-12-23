@@ -10,7 +10,7 @@ yorumda.
 | `pve/` | Node yönetim betikleri: rapor, yedek, güncelleme, disk kotası |
 | `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz` |
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
-| `for_lxcs/` | CT'lere kurulan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında) |
+| `for_lxcs/` | CT'lerde kullanılan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında), Docker ve AdGuard raporu, Mongo güncellemesi |
 | `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
 | `tools/` | Bozuk karakter taraması (`karakter_tara.py`) |
 
