@@ -98,6 +98,22 @@ dosyalar() {
     done <<< "$cikti"
 }
 
+# birimler <etiket> <hedefte komut koşturan önek>: CT'nin systemd ekleri (açılış sırası). Docker ya da fail2ban'sız CT atlanır
+birimler() {
+    local etiket=$1 kaynak=for_proxmox/for_lxcs/systemd fark; shift
+    "$@" sh -c 'test -d /etc/docker || test -d /etc/fail2ban' < /dev/null || return 0
+    fark=$(diff <(cd "$kaynak" && md5sum */*.conf) <("$@" sh -s <<< "cd /etc/systemd/system && md5sum $(cd "$kaynak" && echo */*.conf) 2>/dev/null") | awk '/^</ {print $3}' | tr '\n' ' ') || true
+    if [[ -z $fark ]]; then
+        iyi "$etiket" eşit
+    elif ((UYGULA)); then
+        tar -C "$kaynak" -cf - . | "$@" tar -xf - -C /etc/systemd/system --no-same-owner
+        "$@" systemctl daemon-reload < /dev/null
+        iyi "$etiket" "yazıldı: ${fark% }"
+    else
+        uyari "$etiket" "farklı: ${fark% }"
+    fi
+}
+
 baslik "kekik eşitle" "$( ((UYGULA)) && echo yazılıyor || echo "yalnız fark, yazmak için -y")"
 # Bu makinenin dotfile'ları depoya bağlıdır, yalnız araçları güncellenir
 bolum "$HOSTNAME"
@@ -127,6 +143,7 @@ for h in "$@"; do
     for id in $(ssh_ "root@$h" "pct list" | awk 'NR > 1 && $2 == "running" {print $1}'); do
         dots "CT $id" ssh_ "root@$h" pct exec "$id" --
         araclar ssh_ "root@$h" pct exec "$id" --
+        birimler birimler ssh_ "root@$h" pct exec "$id" --
     done
 done
 echo

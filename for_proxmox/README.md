@@ -10,7 +10,7 @@ yorumda.
 | `pve/` | Node yönetim betikleri: rapor, yedek, güncelleme, disk kotası |
 | `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz` |
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
-| `for_lxcs/` | CT'lerde kullanılan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında), Docker ve AdGuard raporu, Mongo güncellemesi |
+| `for_lxcs/` | CT'lerde kullanılan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında), Docker ve AdGuard raporu, Mongo güncellemesi; `systemd/` açılış sırası ekleri (Docker Tailscale DNS'ini, logrotate fail2ban'ı bekler) |
 | `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
 | `tools/` | Bozuk karakter taraması (`karakter_tara.py`) |
 
@@ -87,8 +87,8 @@ boşaltılır ([forum](https://forum.proxmox.com/threads/telegram-webhook-notifi
 
 ## 5. Node betikleri
 
-`Esitle.sh` node'da `/root/pve/`, `host/` betiklerini ve birimlerini, kabuk dotfile'larını ve çalışan CT'lerin dotfile'larını
-eşitler; `-y` olmadan yalnız farkı gösterir. Değişiklik yapan betikler aynı anda tek kopya çalışır.
+`Esitle.sh` node'da `/root/pve/`, `host/` betiklerini ve birimlerini, kabuk dotfile'larını, çalışan CT'lerin dotfile'larını ve
+`for_lxcs/systemd/` eklerini eşitler; `-y` olmadan yalnız farkı gösterir. Değişiklik yapan betikler aynı anda tek kopya çalışır.
 
 | Betik | Ne yapar | Değiştirir mi |
 |---|---|---|
