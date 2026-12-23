@@ -88,6 +88,16 @@ class AgentPanes(unittest.TestCase):
         self.run_(TOOL, "save", record)
         self.assertEqual(record.read_text().splitlines(), [row.format(window, first, "claude", f"claude --resume {SESSION}"), *kept])
 
+    def test_save_keeps_the_permission_mode(self):
+        self.session(self.panes[0], "busy")
+        window, index = self.tmux("display-message", "-p", "-t", self.panes[0], "#{window_index} #{pane_index}").split()
+        record        = self.home / "kayit.txt"
+        row           = f"pane\tana\t{window}\t1\t:*\t{index}\tad\t:/tmp\t1\tclaude\t:claude "
+        for before in ("--dangerously-skip-permissions", f"--dangerously-skip-permissions --resume {SESSION}", "-c --dangerously-skip-permissions"):
+            record.write_text(f"{row}{before}\n")
+            self.run_(TOOL, "save", record)
+            self.assertEqual(record.read_text(), f"{row}--dangerously-skip-permissions --resume {SESSION}\n")
+
     def test_save_never_writes_a_foreign_command(self):
         self.session(self.panes[0], "busy", session="x; rm -rf ~")
         window, index = self.tmux("display-message", "-p", "-t", self.panes[0], "#{window_index} #{pane_index}").split()

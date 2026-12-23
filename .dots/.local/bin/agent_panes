@@ -6,13 +6,14 @@ agy `title` ayarıyla bölme başlığına "● agy", "! agy" ya da "○ agy" ya
 
     agent_panes              bölme, durum (busy, idle, waiting) ve Claude oturumunun kimliği
     agent_panes mark         bölmelerin @agent_state seçeneğini yazar (.tmux.conf.local her çubuk yenilemesinde çağırır)
-    agent_panes save DOSYA   tmux-resurrect kaydındaki Claude bölmelerinin komutunu `claude --resume <kimlik>` yapar
+    agent_panes save DOSYA   tmux-resurrect kaydındaki Claude bölmelerinin komutunu `claude --resume <kimlik>` yapar, izin kipi bayrağı kalır
 """
 
 import json, os, re, subprocess, sys
 from pathlib import Path
 
 SESSIONS = Path.home() / ".claude/sessions"
+BYPASS   = "--dangerously-skip-permissions"
 FIELDS   = ("pane_id", "session_name", "window_index", "pane_index", "pane_current_command", "pane_title", "@agent_state")
 TITLES   = {"●" : "busy", "!" : "waiting", "○" : "idle"}
 
@@ -72,7 +73,8 @@ def save(path: Path, panes: list[dict], live: dict[str, dict]) -> None:
             continue
         session = ids.get((cells[1], cells[2], cells[5]), "")
         if re.fullmatch(r"[0-9a-f-]{36}", session):  # komut kabuğa yazılır
-            lines[index] = "\t".join([*cells[:10], f":claude --resume {session}"])
+            flag         = f" {BYPASS}" if BYPASS in cells[10].split() else ""  # yazılmazsa oturum varsayılan kiple açılır
+            lines[index] = "\t".join([*cells[:10], f":claude{flag} --resume {session}"])
     path.write_text("\n".join(lines) + "\n")
 
 
