@@ -137,7 +137,9 @@ set -g @resurrect-hook-post-save-layout '[ ! -x ~/.local/bin/agent_panes ] || ~/
 # reboot sonrası liste boş kalırdı. Ayrılınca ve oturum/pencere yapısı değişince de kaydedilir; aynı içerikli kayıt resurrect'çe
 # silinir. Kapanış hook'u (session-closed, window-unlinked) yok: son oturum kapanırken sunucusuz koşan kayıt boş dosya yazardı.
 # Sabit indeks [50]: yapılandırma yeniden okununca hook çoğalmaz
-%hidden KAYDET='run-shell -b "test -x ~/.tmux/plugins/tmux-resurrect/scripts/save.sh && ~/.tmux/plugins/tmux-resurrect/scripts/save.sh quiet || true"'
+# Kilit ve 1 sn: kayıt dosyasının adı saniyeyle, aynı saniyedeki ikinci kayıt ilkini silip "last" bağını boşta bırakıyordu. Art arda
+# açılan pencereler tek kayıtta toplanır
+%hidden KAYDET='run-shell -b "test -x ~/.tmux/plugins/tmux-resurrect/scripts/save.sh && flock -n ~/.tmux/kayit.kilit sh -c \"sleep 1; ~/.tmux/plugins/tmux-resurrect/scripts/save.sh quiet\" || true"'
 set-hook -g 'client-detached[50]'    "$KAYDET"
 set-hook -g 'session-created[50]'    "$KAYDET"
 set-hook -g 'session-renamed[50]'    "$KAYDET"
