@@ -130,8 +130,10 @@ bind j display-menu -T "#[align=centre]Bölme taşı" -x C -y C \
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'tmux-plugins/tmux-continuum'
 set -g @continuum-restore 'off'
-# Claude bölmesi kayda "claude --resume <oturum>" olarak girer: geri kurulan oturum kaldığı konuşmayla açılır
-set -g @resurrect-processes 'claude'
+# Geri kurulan bölmede kendiliğinden yeniden koşanlar, yalnız izleyen ve tekrarı zararsız komutlar. Listede olmayan son komut
+# <prefix> g ile kurulunca isteme yazılır, Enter'ı bekler (C-r yazmaz). Claude bölmesi kayda "claude --resume <oturum>" olarak ve
+# izin bayrağıyla girer: kaldığı konuşmayla, aynı kipte açılır
+set -g @resurrect-processes 'claude "docker compose logs" "docker logs" "tail -f" "journalctl -f"'
 set -g @resurrect-hook-post-save-layout '[ ! -x ~/.local/bin/agent_panes ] || ~/.local/bin/agent_panes save'
 # continuum yalnız bağlı istemci durum çubuğunu çizerken kaydeder (status-right'taki #()): ayrılmış sunucuda hiç kayıt olmaz,
 # reboot sonrası liste boş kalırdı. Ayrılınca ve oturum/pencere yapısı değişince de kaydedilir; aynı içerikli kayıt resurrect'çe
