@@ -43,7 +43,8 @@ dots() {
 ARACLAR=$(
     cat << 'BETIK'
 [ "$(id -u)" = 0 ] && export HOME=/root
-export PATH="$HOME/.local/bin:$PATH" TERM="${TERM:-xterm-256color}"
+# pct exec PATH'i /usr/local/bin'siz verir
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH" TERM="${TERM:-xterm-256color}"
 [ -d ~/.oh-my-zsh ] || exit 3
 depolar=$(for d in ~/.oh-my-zsh ~/.oh-my-zsh/custom/plugins/* ~/.tmux/plugins/* ~/.vim/plugged/*; do [ -e "$d/.git" ] && [ ! -L "$d" ] && echo "$d"; done)
 # Birlikte indirilir: sırayla makine başına ~16 sn sürüyordu
