@@ -37,7 +37,7 @@ read -r rate_w rem_h rem_m tot_h tot_m energy_now_wh energy_full_wh < <(
     awk -F: '
     function num(v){ gsub(/[ \tA-Za-z]/,"",v); gsub(/,/, ".", v); return v+0 }
     $1 ~ /^ *energy-rate/ { rate=num($2) }
-    $1 ~ /^ *energy-full/ { full=num($2) }
+    $1 ~ /^ *energy-full$/ { full=num($2) }
     $1 ~ /^ *energy[[:space:]]*$/ { now=num($2) }
     $1 ~ /^ *energy:$/     { if (!now) now=num($2) }  # bazı sürümlerde "energy:" olur
     END{
