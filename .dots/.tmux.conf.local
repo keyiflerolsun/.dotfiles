@@ -124,11 +124,13 @@ bind j display-menu -T "#[align=centre]Bölme taşı" -x C -y C \
 
 # -- eklentiler (tpm) --------------------------------------------------------------
 # <prefix> I kur, <prefix> u güncelle, <prefix> M-u kaldır
+# Adres tam yazılır: kısa adı tpm https://git::@github.com ile indirir, `credential.helper store` kullanan makinede bu boş kimlik
+# saklanır ve sonraki ilk GitHub bağlantısı reddedilir
 
 # Oturum düzeni 15 dk'da bir kaydedilir (<prefix> C-s kaydet, C-r hepsini yükle). Açılışta kendiliğinden yüklenmez: kayıtlı
 # oturumlar <prefix> g listesinde, enter yalnız seçileni kurar
-set -g @plugin 'tmux-plugins/tmux-resurrect'
-set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'https://github.com/tmux-plugins/tmux-resurrect'
+set -g @plugin 'https://github.com/tmux-plugins/tmux-continuum'
 set -g @continuum-restore 'off'
 # Geri kurulan bölmede kendiliğinden yeniden koşanlar, yalnız izleyen ve tekrarı zararsız komutlar. Listede olmayan son komut
 # <prefix> g ile kurulunca isteme yazılır, Enter'ı bekler (C-r yazmaz). Claude bölmesi kayda "claude --resume <oturum>" olarak ve
@@ -149,7 +151,7 @@ set-hook -g 'after-new-window[50]'   "$KAYDET"
 set-hook -g 'after-split-window[50]' "$KAYDET"
 
 # Yüzen bölme: <prefix> a
-set -g @plugin 'omerxx/tmux-floax'
+set -g @plugin 'https://github.com/omerxx/tmux-floax'
 set -g @floax-width '60%'
 set -g @floax-height '60%'
 set -g @floax-bind 'a'
@@ -160,14 +162,14 @@ set -g @floax-text-color '#78aae6'
 
 # Oturum seçici: <prefix> g. Yerel makinenin, Tailscale'deki ve @oturum-makineler'deki makinelerin oturumları (github.com/keyiflerolsun/tmux-oturum).
 # Enter bağlan, ctrl-f satırın makinesinde dizin seç, ctrl-x kapat, ctrl-r yeniden adlandır; yeni ad + Enter yeni oturum.
-set -g @plugin 'keyiflerolsun/tmux-oturum'
+set -g @plugin 'https://github.com/keyiflerolsun/tmux-oturum'
 set -g @oturum-tus 'g'
 set -g @oturum-genislik '90%'
 set -g @oturum-yukseklik '75%'
 set -g @oturum-fzf "--color=bg:-1,bg+:#333333,fg:#ebebeb,fg+:#ebebeb,hl:#ff5555,hl+:#ff5555,info:#78aae6,prompt:#78aae6,pointer:#aaaaaa,marker:#78aae6,spinner:#aaaaaa,header:#ff5555,border:#8a8a8a,label:#ebebeb"
 
 # Ekrandaki bağlantıyı seçip açma: <prefix> v
-set -g @plugin 'wfxr/tmux-fzf-url'
+set -g @plugin 'https://github.com/wfxr/tmux-fzf-url'
 set -g @fzf-url-bind 'v'
 set -g @fzf-url-history-limit '2000'
 
