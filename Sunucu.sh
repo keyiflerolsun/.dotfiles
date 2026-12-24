@@ -124,7 +124,7 @@ docker_kur() {
     DOCKER_USER="${SUDO_USER:-${USER:-root}}" # set -u: cloud-init/curl|bash koşusunda USER boş olabilir
     sudo usermod -aG docker "$DOCKER_USER" || true
 
-    # * Derleme önbelleği en çok 3 GB: Docker'ın kendi sınırı diskin dörtte üçü, 42 GB'lık diskte 18 GB birikmişti
+    # * Derleme önbelleği en çok 3 GB ve diskin dörtte biri boş kalır: Docker'ın kendi sınırı diskin dörtte üçü, 42 GB'lık diskte 18 GB birikmişti
     ## * Docker IPv6 -- https://medium.com/@skleeschulte/how-to-enable-ipv6-for-docker-containers-on-ubuntu-18-04-c68394a219a2
     sudo tee /etc/docker/daemon.json > /dev/null << EOF
 {
@@ -137,7 +137,7 @@ docker_kur() {
     { "base": "172.20.0.0/14", "size": 24 },
     { "base": "fd00:dead:beef::/48", "size": 64 }
   ],
-  "builder": { "gc": { "enabled": true, "defaultReservedSpace": "1GB", "defaultMaxUsedSpace": "3GB" } }
+  "builder": { "gc": { "enabled": true, "defaultReservedSpace": "1GB", "defaultMaxUsedSpace": "3GB", "defaultMinFreeSpace": "25%" } }
 }
 EOF
 
