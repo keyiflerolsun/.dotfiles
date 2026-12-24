@@ -50,6 +50,10 @@ depolar=$(for d in ~/.oh-my-zsh ~/.oh-my-zsh/custom/plugins/* ~/.tmux/plugins/* 
 # Birlikte indirilir: sırayla makine başına ~16 sn sürüyordu
 for d in $depolar; do git -C "$d" fetch -q 2> /dev/null < /dev/null || echo "! ${d##*/}" & done
 wait
+# Hiç kurulmamış eklenti güncellenecekler arasında görünmez, ayrıca aranır: tmux onu ilk açılışında kurar
+for d in $(awk '/^set -g @plugin / {gsub(/\047/, ""); sub(/.*\//, ""); print}' ~/.tmux.conf.local); do
+    [ -d ~/.tmux/plugins/"$d" ] || echo "! $d (kurulu değil)"
+done
 vim=
 for d in $depolar; do
     [ "$(git -C "$d" rev-parse HEAD)" != "$(git -C "$d" rev-parse '@{u}' 2> /dev/null)" ] || continue
