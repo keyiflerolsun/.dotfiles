@@ -73,8 +73,34 @@ yedek() {
     if ((${#VAR[@]})); then tar -czf "$YEDEK" -C ~ "${VAR[@]}"; else YEDEK=''; fi
 }
 
+# ? Ekran sayısı Plasma'nın kendi sayımıdır (yansıtılan ekran bir sayılır); Plasma kapalıysa takılı ekranlar, okunamazsa bir
+ekran_sayisi() {
+    local n
+    n=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(screenCount)' 2> /dev/null | tr -dc 0-9) || true
+    [[ -n $n ]] || n=$(cat /sys/class/drm/*/status 2> /dev/null | grep -cx connected) || true
+    ((n > 0)) || n=1
+    echo "$n"
+}
+
+# ? Depodaki yerleşim üç ekranlıdır: olmayan ekranın masaüstü ve panelleri silinir, yoksa var olan ekrana üst üste biner
+ekranlara_uyarla() {
+    local f yerlesim=~/.config/plasma-org.kde.plasma.desktop-appletsrc
+    cp "$yerlesim" "$GECICI/yerlesim"
+    for f in "$yerlesim" ~/.config/plasmashellrc; do
+        awk -v n="$1" '
+            /^\[/ { split($0, a, /[][]+/) }
+            NR == FNR { if (/^\[Containments\]\[[0-9]+\]$/) id = a[3]; else if (/^\[/) id = ""
+                        if (id != "" && sub(/^lastScreen=/, "") && $0 + 0 >= n) sil[id]
+                        next }
+            /^\[/ { no = a[3]; sub(/^Panel /, "", no); atla = (a[2] == "Containments" || a[2] == "PlasmaViews") && no in sil }
+            !atla' "$GECICI/yerlesim" "$f" > "$f.yeni"
+        mv "$f.yeni" "$f"
+    done
+}
+
 # ? Panel: plasmashell kapanırken yerleşimi diske yazar; kopyadan önce durur, sonra açılır
 kopya() {
+    EKRAN=$(ekran_sayisi)
     CANLI=0
     if pgrep -x plasmashell > /dev/null; then
         CANLI=1
@@ -90,6 +116,7 @@ kopya() {
         mkdir -p ~/.local/share/"$(dirname "$v")" && rsync -a "$D/.local/share/$v" ~/.local/share/"$(dirname "$v")"/
     done
     mkdir -p ~/.themes && rsync -a --delete "$D/.themes/Kekik/" ~/.themes/Kekik/
+    ekranlara_uyarla "$EKRAN"
 }
 
 # ? Yazı tipleri: Konsole'un JetBrainsMono Nerd Font'u ve renkli emoji dahil
@@ -184,4 +211,5 @@ adim "Simgeler ve imleç" simgeler
 adim "Açık oturuma uygulama" canli_oturum
 bitti
 [[ -z $YEDEK ]] || bilgi yedek "${YEDEK/#"$HOME"/\~}"
+bilgi panel "$EKRAN ekrana kuruldu; sonradan ekran takılırsa betik yeniden koşulur"
 bilgi sırada "oturumu kapatıp aç: kısayollar ve imleç o zaman tam geçer"
