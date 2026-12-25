@@ -148,8 +148,8 @@ for h in "$@"; do
     # Node: ortak betikler ve disk aşınma kaydı (rsync -n farkı listeler, yazmaz)
     kuru=(-n)
     ((UYGULA)) && kuru=()
-    # Sahip yerel kullanıcıdan alınmaz: node'da dosyalar root'undur
-    rs=(rsync -ac --no-owner --no-group --itemize-changes "${kuru[@]}" -e "ssh -F $HOME/.ssh/config")
+    # Yalnız içerik ve izin karşılaştırılır: tarih klonlandığı güne, sahip ve grup yazma izni klonlayan makinenin kullanıcısına ve umask'ına bağlıdır
+    rs=(rsync -rlpc --chmod=go-w --itemize-changes "${kuru[@]}" -e "ssh -F $HOME/.ssh/config")
     # Çıktı stili betiklerin yanına gider: node'da Oh My Zsh olmasa da çalışırlar
     dosyalar pve --delete for_proxmox/pve/ .dots/.local/lib/KekikStil.sh "root@$h:/root/pve/"
     dosyalar smart-iz --chmod=755 for_proxmox/host/smart-iz "root@$h:/etc/cron.daily/smart-iz"
