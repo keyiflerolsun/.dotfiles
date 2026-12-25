@@ -119,6 +119,22 @@ birimler() {
     fi
 }
 
+# cozumleyici <hedefte komut koşturan önek>: Tailscale'in yönettiği resolv.conf'ta ad çözümü systemd-resolved'dan geçmez, ama tailscaled
+# DNS'i her yazışında onu yeniden başlatır; açılışta 10 sn'de 5'i aşınca birim düşer. Kullanılmadığı yerde kapatılır
+cozumleyici() {
+    local durum
+    durum=$("$@" sh -s <<< "systemctl is-enabled -q systemd-resolved 2>/dev/null && systemctl is-active -q tailscaled || { echo kapalı; exit 0; }
+        grep -q '^hosts:.*resolve' /etc/nsswitch.conf || grep -q '^nameserver 127\.' /etc/resolv.conf && { echo kullanılıyor; exit 0; }
+        [ $UYGULA = 1 ] || { echo açık; exit 0; }
+        systemctl disable -q --now systemd-resolved && echo kapatıldı") || durum=
+    case $durum in
+        kapalı | kullanılıyor) iyi çözümleyici "systemd-resolved $durum" ;;
+        kapatıldı) iyi çözümleyici "systemd-resolved kapatıldı" ;;
+        açık) uyari çözümleyici "farklı: systemd-resolved kullanılmıyor ama açık" ;;
+        *) uyari çözümleyici "systemd-resolved denetlenemedi ya da kapatılamadı" ;;
+    esac
+}
+
 baslik "kekik eşitle" "$( ((UYGULA)) && echo yazılıyor || echo "yalnız fark, yazmak için -y")"
 # Bu makinenin dotfile'ları depoya bağlıdır, yalnız araçları güncellenir
 bolum "$HOSTNAME"
@@ -149,6 +165,7 @@ for h in "$@"; do
         dots "CT $id" ssh_ "root@$h" pct exec "$id" --
         araclar ssh_ "root@$h" pct exec "$id" --
         birimler birimler ssh_ "root@$h" pct exec "$id" --
+        cozumleyici ssh_ "root@$h" pct exec "$id" --
     done
 done
 echo

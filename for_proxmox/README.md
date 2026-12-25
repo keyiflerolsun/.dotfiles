@@ -88,7 +88,8 @@ boşaltılır ([forum](https://forum.proxmox.com/threads/telegram-webhook-notifi
 ## 5. Node betikleri
 
 `Esitle.sh` node'da `/root/pve/`, `host/` betiklerini ve birimlerini, kabuk dotfile'larını, çalışan CT'lerin dotfile'larını ve
-`for_lxcs/systemd/` eklerini eşitler; `-y` olmadan yalnız farkı gösterir. Değişiklik yapan betikler aynı anda tek kopya çalışır.
+`for_lxcs/systemd/` eklerini eşitler; `-y` olmadan yalnız farkı gösterir. Ad çözümünde kullanılmayan `systemd-resolved`'u CT'lerde
+kapatır (geri dönüş: `systemctl enable --now systemd-resolved`). Değişiklik yapan betikler aynı anda tek kopya çalışır.
 
 | Betik | Ne yapar | Değiştirir mi |
 |---|---|---|
