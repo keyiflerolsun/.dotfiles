@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunuculardaki kabuk dotfile'larını bu depoyla eşitler; Proxmox node'unda /root/pve, smart-iz, kesinti-izle, esitlik-iz ve çalışan CT'ler de.
+# Sunuculardaki kabuk dotfile'larını bu depoyla eşitler; Proxmox node'unda /root/pve, host/ izleyicileri, ct-buyut ve çalışan CT'ler de.
 # Kullanım: ./Esitle.sh [-y] [sunucu]...   (sunucu verilmezse yalnız bu makine; -y olmadan yalnız farkı gösterir, hiçbir şey yazmaz)
 # CT'lere ssh gerekmez: node üzerinden `pct exec` ile yazılır. Oh My Zsh kurulmamış makine ve CT (bilerek sade) atlanır.
 # Bu makinede ve sunucularda zsh, tmux ve Vim eklentileriyle uv de güncellenir.
@@ -159,7 +159,9 @@ for h in "$@"; do
     # Eşitlik kaydı: saatte bir journal'a tek satır JSON (izleme paneli okur)
     dosyalar esitlik-iz --chmod=755 for_proxmox/host/esitlik-iz "root@$h:/usr/local/sbin/esitlik-iz"
     dosyalar esitlik-iz --chmod=644 for_proxmox/host/esitlik-iz.service for_proxmox/host/esitlik-iz.timer "root@$h:/etc/systemd/system/"
-    ((UYGULA)) && ssh_ "root@$h" 'systemctl daemon-reload && systemctl enable -q --now kesinti-izle.timer esitlik-iz.timer' < /dev/null
+    # Dolan CT diskini büyüten zamanlayıcı; betiği /root/pve'de
+    dosyalar ct-buyut --chmod=644 for_proxmox/host/ct-buyut.service for_proxmox/host/ct-buyut.timer "root@$h:/etc/systemd/system/"
+    ((UYGULA)) && ssh_ "root@$h" 'systemctl daemon-reload && systemctl enable -q --now kesinti-izle.timer esitlik-iz.timer ct-buyut.timer' < /dev/null
 
     for id in $(ssh_ "root@$h" "pct list" | awk 'NR > 1 && $2 == "running" {print $1}'); do
         dots "CT $id" ssh_ "root@$h" pct exec "$id" --

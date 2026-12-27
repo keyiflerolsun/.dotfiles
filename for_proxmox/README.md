@@ -8,7 +8,7 @@ yorumda.
 | Yer | Ne |
 |---|---|
 | `pve/` | Node yönetim betikleri: rapor, yedek, güncelleme, disk kotası |
-| `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz` |
+| `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz`; disk büyütme zamanlayıcısı `ct-buyut` |
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
 | `for_lxcs/` | CT'lerde kullanılan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında), Docker ve AdGuard raporu, Mongo güncellemesi; `systemd/` açılış sırası ekleri (Docker Tailscale DNS'ini, logrotate fail2ban'ı bekler) |
 | `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
@@ -97,6 +97,7 @@ kapatır (geri dönüş: `systemctl enable --now systemd-resolved`). Değişikli
 | `pve/netmap.sh` | Ağ kartları, IP blokları, yönlendirme | Hayır |
 | `pve/tasks.sh` | PBS ad alanları, yedek işleri, GC/prune, son görevler | Hayır |
 | `pve/resizer.sh` | CT kök disk kotasını %65 doluluğa göre önerir | Onayla |
+| `host/ct-buyut.timer` | Yarım saatte bir `resizer.sh --buyut`: %75'i geçen CT'nin kotasını sormadan büyütür, küçültmez | Evet |
 | `pve/backup.sh` | Node ayarlarının ve durumunun arşivi (`/root/kekik_backups/`) | Evet |
 | `pve/updater.sh` | Node'ları ve çalışan CT'leri sırayla günceller | Onayla |
 | `pve/cloudflared_updater.sh` | `cloudflared` Docker servisini yeni imajla kurar, düşerse eskisine döner | Onayla |

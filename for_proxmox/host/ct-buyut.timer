@@ -1,0 +1,9 @@
+[Unit]
+Description=CT kök disk doluluğu yoklaması, yarım saatte bir
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target

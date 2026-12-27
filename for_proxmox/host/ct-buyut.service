@@ -1,0 +1,7 @@
+[Unit]
+Description=Dolan CT kök diskini büyütür (resizer.sh --buyut)
+
+[Service]
+Type=oneshot
+ExecStart=/root/pve/resizer.sh --buyut
+SyslogIdentifier=ct-buyut

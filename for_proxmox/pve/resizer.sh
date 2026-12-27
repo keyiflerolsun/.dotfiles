@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # LXC kök disk kotasını %65 doluluğa göre önerir, onayla uygular.
+#   resizer.sh            öneri tablosu ve onay
+#   resizer.sh --buyut    sormadan, yalnız ZFS'te ve %75'i geçen CT'yi büyütür (ct-buyut.timer); büyüyecek CT yoksa sessizdir
+# Küçültme zamanlayıcıya bırakılmaz: o anki kullanıma bakar, saatlik oynamada kotayı sonraki tepenin altına indirebilir.
 # pve küçültmeyi desteklemez: küçültme yalnız ZFS'te refquota ve conf ile.
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 need_pve
@@ -8,6 +11,30 @@ lock resizer
 TARGET_PCT=65
 MIN_GB=2
 GIB=1073741824
+GROW_PCT=75
+POOL_FREE_PCT=20 # havuz bundan boşken büyütülür: durmadan yazan bir CT ötekilerin yerini bitirmesin
+
+if [[ ${1:-} == --buyut ]]; then
+    failed=0
+    while read -r vmid status _lock name; do
+        [[ -n $name ]] || name=$_lock
+        ct_disk "$vmid" "$status"
+        [[ -n $CT_DS && -z $CT_LOCK && -z $CT_TEMPLATE ]] && ((CT_QUOTA > 0 && CT_USED * 100 > CT_QUOTA * GROW_PCT)) || continue
+        new="$(((CT_USED * 100 / TARGET_PCT + GIB - 1) / GIB))G"
+        pool=${CT_DS%%/*}
+        free=$((100 - $(zpool list -Hpo capacity "$pool" || echo 100)))
+        if ((free < POOL_FREE_PCT)); then
+            kotu "CT $vmid" "$name büyütülmedi: $pool havuzunda %$free boş"
+            failed=1
+        elif out=$(pct resize "$vmid" rootfs "$new" 2>&1 < /dev/null); then
+            iyi "CT $vmid" "$name $CT_SIZE → $new"
+        else
+            kotu "CT $vmid" "$name büyütülemedi: $out"
+            failed=1
+        fi
+    done < <(pct list | tail -n +2)
+    exit "$failed"
+fi
 
 banner "ct boyutlandırma" "hedef doluluk %${TARGET_PCT}"
 echo
