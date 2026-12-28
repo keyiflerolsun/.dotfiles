@@ -59,6 +59,9 @@ class AdAlani(unittest.TestCase):
         return y
 
     def kos(self, *arg, yol_ek=True, initcpio=False):
+        # Bağlama var olan dosyanın üstüne yapılır; Docker ve CT'de crypttab yoktur
+        if not Path("/etc/crypttab").exists():
+            self.skipTest("/etc/crypttab yok")
         baglar = [("boot", "/boot"), ("varlib", "/var/lib"), ("crypttab", "/etc/crypttab")]
         if initcpio:
             baglar.append(("initcpio", "/usr/lib/initcpio"))
