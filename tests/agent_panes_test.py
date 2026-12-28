@@ -61,6 +61,7 @@ class AgentPanes(unittest.TestCase):
         for mark, state in (("●", "busy"), ("!", "waiting"), ("○", "idle"), ("başka", "")):
             self.tmux("select-pane", "-t", self.panes[1], "-T", f"{mark} agy")
             self.assertEqual(self.states(), ["", state])
+
         self.tmux("select-pane", "-t", self.panes[0], "-T", "● agy")
         self.assertEqual(self.states(), ["", ""])
 

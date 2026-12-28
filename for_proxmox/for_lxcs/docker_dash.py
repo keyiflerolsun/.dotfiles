@@ -23,6 +23,7 @@ def sh(*cmd: str) -> str:
     p = subprocess.run(cmd, text=True, capture_output=True)
     if p.returncode != 0:
         raise SystemExit(p.stderr.strip() or f"Command failed: {' '.join(cmd)}")
+
     return p.stdout.strip()
 
 
@@ -31,6 +32,7 @@ def pct(s: str) -> float:
         s = (s or "").strip()
         if s.endswith("%"):
             s = s[:-1]
+
         return float(s)
     except Exception:
         return 0.0
@@ -40,8 +42,10 @@ def split_size(s: str) -> tuple[str, str]:
     # "0B (virtual 672MB)" -> ("0B", "672MB")
     if not s:
         return "—", ""
+
     if "(virtual" not in s:
         return s.strip(), ""
+
     left, right = s.split("(virtual", 1)
     return left.strip(), right.replace(")", "").strip()
 
@@ -50,6 +54,7 @@ def split_used_limit(s: str) -> tuple[str, str]:
     # "55.89MiB / 31.12GiB"
     if not s:
         return "", ""
+
     parts = [p.strip() for p in s.split("/")]
     return (parts[0], parts[1]) if len(parts) == 2 else (s.strip(), "")
 
@@ -58,21 +63,27 @@ def style_status(status: str) -> str:
     s = (status or "").lower()
     if "unhealthy" in s or "dead" in s:
         return f"[bold red]{status}[/bold red]"
+
     if "restarting" in s:
         return f"[yellow]{status}[/yellow]"
+
     if "up" in s:
         return f"[green]{status}[/green]"
+
     return status or "[dim]—[/dim]"
 
 
 def heat(p: str, warn: float, crit: float) -> str:
     if not p:
         return "[dim]—[/dim]"
+
     v = pct(p)
     if v >= crit:
         return f"[bold red]{p}[/bold red]"
+
     if v >= warn:
         return f"[yellow]{p}[/yellow]"
+
     return p
 
 
@@ -110,6 +121,7 @@ def docker_ps_rows() -> list[PSRow]:
     out = sh("docker", "ps", "--no-trunc", "--format", "{{json .}}")
     if not out:
         return []
+
     rows: list[PSRow] = []
     for line in out.splitlines():
         o = json.loads(line)
@@ -124,6 +136,7 @@ def docker_ps_rows() -> list[PSRow]:
                 status       = o.get("Status", "") or "",
             )
         )
+
     rows.sort(key=lambda r: r.name)
     return rows
 
@@ -132,6 +145,7 @@ def docker_stats_rows() -> list[StatsRow]:
     out = sh("docker", "stats", "--no-stream", "--format", "{{json .}}")
     if not out:
         return []
+
     rows: list[StatsRow] = []
     for line in out.splitlines():
         o = json.loads(line)
@@ -146,6 +160,7 @@ def docker_stats_rows() -> list[StatsRow]:
                 mem_limit = lim,
             )
         )
+
     rows.sort(key=lambda r: r.name)
     return rows
 
@@ -153,6 +168,7 @@ def docker_stats_rows() -> list[StatsRow]:
 def docker_mount_rows(names: list[str]) -> list[MountRow]:
     if not names:
         return []
+
     rows: list[MountRow] = []
 
     def one(name: str) -> list[MountRow]:
@@ -168,6 +184,7 @@ def docker_mount_rows(names: list[str]) -> list[MountRow]:
                     dest   = m.get("Destination", "") or "",
                 )
             )
+
         return res
 
     with ThreadPoolExecutor(max_workers=min(16, max(4, len(names)))) as ex:

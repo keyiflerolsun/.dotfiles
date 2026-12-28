@@ -162,6 +162,7 @@ class AdGuardDashboard(App):
                 with Horizontal(id="progress-wrapper"):
                     yield Label("Ağ bekleniyor...", id="w-progress-label")
                     yield ProgressBar(total=TOTAL_LOGS, id="w-progress-bar")
+
         yield Footer()
 
     def on_mount(self) -> None:
@@ -197,6 +198,7 @@ class AdGuardDashboard(App):
 
             for _ in range(TOP_K_LIMIT - len(top_filters)):
                 t_filters.add_row("", "")
+
             self.query_one("#w-filters", Static).update(t_filters)
 
             # Top Domains Table (Başlıklar Gizli)
@@ -209,6 +211,7 @@ class AdGuardDashboard(App):
 
             for _ in range(TOP_K_LIMIT - len(self.top_domains.most_common(TOP_K_LIMIT))):
                 t_domains.add_row("", "")
+
             self.query_one("#w-domains", Static).update(t_domains)
 
             # --- KUSURSUZ HİZALAMALI CANLI AKIŞ ---
@@ -238,12 +241,14 @@ class AdGuardDashboard(App):
                     raw_list = str(list_name)
                     if len(raw_list) > filter_width:
                         raw_list = raw_list[:max(0, filter_width-3)] + "..."
+
                     list_aligned = escape(raw_list.ljust(filter_width))
 
                     # Domain'i kendi alanına uydurup SIKIŞTIRMADAN SAĞA yaslıyoruz
                     raw_domain = str(domain)
                     if len(raw_domain) > domain_width:
                         raw_domain = raw_domain[:max(0, domain_width-3)] + "..."
+
                     domain_aligned = escape(raw_domain.rjust(domain_width))
 
                     # Kusursuz orantılı final çıktısı!

@@ -30,13 +30,16 @@ def call(path, data=None, tok=None, raw=None, ctype="application/json", timeout=
     h = dict(HDR)
     if tok:
         h["x-captain-auth"] = tok
+
     body = raw if raw is not None else (json.dumps(data).encode() if data is not None else None)
     if body is not None:
         h["Content-Type"] = ctype
+
     r = urllib.request.Request(BASE + path, data=body, headers=h)
     d = json.loads(urllib.request.urlopen(r, timeout=timeout).read())
     if d.get("status") not in (100, 101):
         raise SystemExit(f"{path}: {d.get('status')} {d.get('description')}")
+
     return d.get("data")
 
 
@@ -68,6 +71,7 @@ paket = io.BytesIO()
 with tarfile.open(fileobj=paket, mode="w:gz") as t:
     for ad in ("captain-definition", "Dockerfile", "default.conf.template"):
         t.add(DIZIN / ad, arcname=ad)
+
 govde = (
     f'--{sinir}\r\nContent-Disposition: form-data; name="sourceFile"; filename="mail-app.tar.gz"\r\n'
     "Content-Type: application/gzip\r\n\r\n"
@@ -82,11 +86,13 @@ for _ in range(60):
         if log.get("isBuildFailed"):
             print("\n".join(log.get("logs", {}).get("lines", [])[-15:]))
             raise SystemExit(1)
+
         break
 
 if not any(d["publicDomain"] == DOMAIN for d in app_def(tok).get("customDomain", [])):
     call("/user/apps/appDefinitions/customdomain", {"appName": APP, "customDomain": DOMAIN}, tok=tok)
     print("domain eklendi")
+
 call("/user/apps/appDefinitions/enablecustomdomainssl", {"appName": APP, "customDomain": DOMAIN}, tok=tok, timeout=180)
 print("SSL açıldı")
 

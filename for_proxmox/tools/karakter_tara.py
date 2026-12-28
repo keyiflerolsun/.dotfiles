@@ -114,19 +114,23 @@ def tara(yol: str) -> list[tuple[str, int, str]]:
             veri = dosya.read(EN_COK + 1)
     except OSError:
         return []
+
     if len(veri) > EN_COK or b"\x00" in veri[:8192] or not any(b > 0x7F for b in veri):
         return []
+
     try:
         metin = veri.decode("utf-8")
     except UnicodeDecodeError as hata:
         satir = veri[: hata.start].count(b"\n") + 1
         return [("gecersiz-utf8", satir, veri[max(0, hata.start - 20) : hata.start + 20].decode("utf-8", "replace"))]
+
     bulgular = []
     for no, satir in enumerate(metin.splitlines(), 1):
         if YERINE in satir:
             bulgular.append(("U+FFFD", no, satir.strip()[:80]))
         elif CIFT.search(satir):
             bulgular.append(("cift-kodlama", no, satir.strip()[:80]))
+
     return bulgular
 
 
@@ -139,10 +143,12 @@ def main() -> None:
                 yol = os.path.join(dizin, ad)
                 if os.path.splitext(ad)[1].lower() in UZANTI or os.path.islink(yol) or not os.path.isfile(yol):
                     continue
+
                 dosya_sayisi += 1
                 for tur, satir, ornek in tara(yol)[:3]:
                     sayi += 1
                     print(f"{tur}\t{yol}:{satir}\t{ornek}")
+
     print(f"ozet\t{dosya_sayisi} dosya\t{sayi} bulgu")
 
 

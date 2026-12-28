@@ -29,6 +29,7 @@ def cpio(agac):
         alan   = [no, kip, 0, 0, 1, 0, len(veri), 0, 0, 0, 0, len(adb), 0]
         bas    = b"070701" + b"".join(b"%08X" % x for x in alan) + adb
         cikti += bas + b"\0" * (-len(bas) % 4) + veri + b"\0" * (-len(veri) % 4)
+
     return cikti
 
 
@@ -46,6 +47,7 @@ class AdAlani(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         for d in ("boot", "varlib", "bin", "initcpio"):
             (self.tmp / d).mkdir()
+
         (self.tmp / "crypttab").write_text("# <target name> <source device> <key file> <options>\n")
         self.lsblk("disk\npart")
 
@@ -62,9 +64,11 @@ class AdAlani(unittest.TestCase):
         # Bağlama var olan dosyanın üstüne yapılır; Docker ve CT'de crypttab yoktur
         if not Path("/etc/crypttab").exists():
             self.skipTest("/etc/crypttab yok")
+
         baglar = [("boot", "/boot"), ("varlib", "/var/lib"), ("crypttab", "/etc/crypttab")]
         if initcpio:
             baglar.append(("initcpio", "/usr/lib/initcpio"))
+
         betik  = "set -e\n" + "".join(f"mount --bind {self.tmp / k} {h}\n" for k, h in baglar)
         yol    = f"{self.tmp / 'bin'}" + (":" + os.environ["PATH"] if yol_ek else "")
         betik += f'exec env PATH="{yol}" NO_COLOR=1 COLUMNS=220 {sys.executable} {ARAC} {" ".join(arg)}\n'
@@ -115,6 +119,7 @@ class Arch(AdAlani):
         self.assertIn("/boot/limine.conf hiçbir pakete ait değil", cikti)
         if Path("/usr/lib/fwupd/efi/fwupdx64.efi").exists():
             self.assertIn("fwupdx64.efi: paketteki sürümden (/usr/lib/fwupd/efi) farklı, eski kopya olabilir", cikti)
+
         self.assertTrue(self.taban_var())
 
     def test_cekirdek_degisti(self):
@@ -208,6 +213,7 @@ class Debian(AdAlani):
             bilgi      = tarfile.TarInfo("./boot/vmlinuz-6.1.0-9-amd64")
             bilgi.size = len(cekirdek)
             t.addfile(bilgi, io.BytesIO(cekirdek))
+
         sahte(self.tmp / "bin", "dpkg-query", "printf 6.1.0-9")
         sahte(self.tmp / "bin", "apt-get", 'touch "linux-image-6.1.0-9-amd64_${3#*=}_amd64.deb"')
         sahte(self.tmp / "bin", "dpkg-deb", f"cat {tar}")

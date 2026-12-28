@@ -50,8 +50,10 @@ def github_depolari() -> list[dict]:
         if durum != 200:
             # Eksik liste ile devam edilmez: yarım liste yanlış "yok" kararına yol açar.
             sys.exit(f"GitHub listesi alınamadı (sayfa {sayfa}): {durum} {veri}")
+
         if not veri:
             return depolar
+
         depolar.extend(veri)
         sayfa += 1
 
@@ -59,12 +61,14 @@ def github_depolari() -> list[dict]:
 def organizasyon_hazirla(ad: str):
     if gt("GET", f"/orgs/{ad}")[0] == 200:
         return
+
     govde = {"username": ad, "full_name": ad, "visibility": "private"}
     durum, veri = gh(f"/orgs/{ad}")
     if durum == 200:
         govde["full_name"]   = veri.get("name") or ad
         govde["description"] = veri.get("description") or ""
         govde["visibility"]  = "public" if veri.get("public_repos", 0) > 0 else "private"
+
     durum, veri = gt("POST", "/orgs", govde)
     if durum not in (201, 422):  # 422: aynı anda başka thread oluşturdu
         raise RuntimeError(f"organizasyon {ad}: {durum} {veri}")
@@ -86,6 +90,7 @@ def ayna_kur(depo: dict, sahip: str):
     durum, veri = gt("POST", "/repos/migrate", govde, sure=1800)
     if durum != 201:
         raise RuntimeError(f"taşıma {durum} {veri}")
+
     if depo.get("archived"):
         gt("PATCH", f"/repos/{sahip}/{depo['name']}", {"archived": True})
 
@@ -99,6 +104,7 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
     parca = urllib.parse.urlsplit(adres)
     if not parca.password or parca.password == GH_TOKEN:
         return False
+
     if not dene:
         yeni = parca._replace(netloc=f"{parca.username}:{GH_TOKEN}@{parca.hostname}").geturl()
         # Docker servisinin içinden git kullanıcısıyla yazılır; host'tan yazmak dosya sahibini root yapar.
@@ -118,6 +124,7 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
             ],
             check = True, capture_output=True,
         )
+
     return True
 
 
@@ -128,17 +135,22 @@ def isle(depo: dict, dene: bool) -> tuple[str, str]:
         durum, mevcut = gt("GET", f"/repos/{sahip}/{ad}")
         if durum == 200 and mevcut["mirror"]:
             return ("token" if token_guncelle(sahip, ad, dene) else "tamam"), ""
+
         if durum not in (200, 404):
             raise RuntimeError(f"Gitea sorgusu {durum} {mevcut}")
+
         islem = "cevir" if durum == 200 else "yeni"
         if dene:
             return islem, ""
+
         if durum == 200:
             durum, veri = gt("DELETE", f"/repos/{sahip}/{ad}")
             if durum != 204:
                 raise RuntimeError(f"silme {durum} {veri}")
+
         if sahip != GT_KULLANICI:
             organizasyon_hazirla(sahip)
+
         ayna_kur(depo, sahip)
         return islem, ""
     except Exception as hata:
