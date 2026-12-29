@@ -171,4 +171,6 @@
     "fastapi.telemetry.enabled": false,
     "claudeCode.hideOnboarding": true,
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "ty.inlayHints.variableTypes": false,
+    "ty.inlayHints.callArgumentNames": false,
 }
