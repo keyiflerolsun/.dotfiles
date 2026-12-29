@@ -29,7 +29,7 @@ temizlik() { rm -rf "$GECICI"; }
 # * Paket adı dağıtıma göre değişir; eksik paket kurulumu durdurmaz, tema o parçada KDE varsayılanına düşer
 paketler() {
     if command -v pacman > /dev/null; then
-        sudo pacman -S --needed --noconfirm git rsync kvantum papirus-icon-theme capitaine-cursors yakuake appmenu-gtk-module || uyar "pacman paketleri kurulamadı"
+        sudo pacman -S --needed --noconfirm git rsync kvantum papirus-icon-theme capitaine-cursors yakuake appmenu-gtk-module noto-fonts-emoji || uyar "pacman paketleri kurulamadı"
         for aur in paru yay; do
             if command -v $aur > /dev/null; then
                 $aur -S --needed --noconfirm kwin-effects-better-blur-dx papirus-folders || uyar "AUR paketleri kurulamadı"
@@ -37,11 +37,11 @@ paketler() {
             fi
         done
     elif command -v apt-get > /dev/null; then
-        { apt_ update && apt_ install git rsync curl zstd qt6-style-kvantum papirus-icon-theme yakuake appmenu-gtk-module-common appmenu-gtk3-module; } || uyar "apt paketleri kurulamadı"
+        { apt_ update && apt_ install git rsync curl zstd qt6-style-kvantum papirus-icon-theme yakuake appmenu-gtk-module-common appmenu-gtk3-module fonts-noto-color-emoji; } || uyar "apt paketleri kurulamadı"
     elif command -v dnf > /dev/null; then
-        sudo dnf install -y git rsync curl zstd kvantum papirus-icon-theme yakuake || uyar "dnf paketleri kurulamadı"
+        sudo dnf install -y git rsync curl zstd kvantum papirus-icon-theme yakuake google-noto-emoji-color-fonts || uyar "dnf paketleri kurulamadı"
     elif command -v zypper > /dev/null; then
-        sudo zypper -n in git rsync curl zstd kvantum-qt6 papirus-icon-theme yakuake || uyar "zypper paketleri kurulamadı"
+        sudo zypper -n in git rsync curl zstd kvantum-qt6 papirus-icon-theme yakuake noto-coloremoji-fonts || uyar "zypper paketleri kurulamadı"
     else
         uyar "paket yöneticisi tanınmadı; Kvantum, Papirus ve Yakuake elle kurulmalı"
     fi
@@ -119,9 +119,13 @@ kopya() {
     ekranlara_uyarla "$EKRAN"
 }
 
-# ? Yazı tipleri: Konsole'un JetBrainsMono Nerd Font'u ve renkli emoji dahil
+# ? Yazı tipleri: Konsole'un JetBrainsMono Nerd Font'u; sistem paketi varsa depodaki kopya atlanır
 yazi_tipleri() {
-    mkdir -p ~/.fonts && rsync -a "$D/.fonts/" ~/.fonts/
+    local haric=()
+    if [[ -f /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf ]]; then
+        haric=(--exclude='JetBrainsMonoNerdFont*')
+    fi
+    mkdir -p ~/.local/share/fonts && rsync -a "${haric[@]}" "$D/.local/share/fonts/" ~/.local/share/fonts/
     fc-cache -f || uyar "yazı tipi önbelleği yenilenemedi (fc-cache)"
 }
 

@@ -64,7 +64,7 @@ kabuk_ortami() {
 
 # ? Nerd Font (depodaki JetBrainsMono, Termux'un tek yazı tipi dosyası)
 yazi_tipi() {
-    mkdir -p ~/.termux && curl -fL "https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.fonts/JetBrains%20Mono%20Regular%20Nerd%20Font%20Complete%20Mono.ttf" -o ~/.termux/font.ttf && termux-reload-settings
+    mkdir -p ~/.termux && curl -fL "https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/share/fonts/JetBrainsMonoNerdFontMono-Regular.ttf" -o ~/.termux/font.ttf && termux-reload-settings
 }
 
 kurulum "kekik termux" "Android" 5

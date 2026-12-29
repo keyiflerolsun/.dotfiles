@@ -13,7 +13,7 @@ Deponun durduğu makinede dosyalar kopya yerine bağ olabilir (`ln -s`): o zaman
 | Konu | Nasıl |
 |---|---|
 | Renk | Kekik (koyu gri, mavi): tmux çubuğu, fzf listeleri; Dracula: Vim, VS Code. tmux içinde 24 bit renk |
-| Yazı tipi | JetBrainsMono Nerd Font (`.fonts`): tmux çubuğunun, Vim ağacının ve zsh isteminin simgeleri |
+| Yazı tipi | JetBrainsMono Nerd Font (`.local/share/fonts`): tmux çubuğunun, Vim ağacının ve zsh isteminin simgeleri |
 | Pano | Vim'de `y` ile kopyalanan OSC 52 ile tmux'tan terminalin panosuna gider; ssh'taki sunucuda da aynı |
 | Fare | tmux'ta da Vim'de de açık: tıkla, sürükleyip seç, tekerle kaydır, bölme kenarını çek |
 | `Ctrl-l` | Kabukta ekranı ve tmux geçmişini temizler; Vim açıkken tmux tuşu Vim'e bırakır (sağ bölmeye geçer) |
