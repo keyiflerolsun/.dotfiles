@@ -188,9 +188,11 @@ def dal_guncelle(sahip: str, ad: str, hedef_dal: str, mevcut_dal: str, dene: boo
         return False
 
     if not dene:
-        gt("POST", f"/repos/{sahip}/{ad}/mirror-sync", sure=300)
+        # Gitea mirror-sync asenkron kuyruktur; PATCH'ten önce yeni dalı senkron çekmek gerekir.
+        yol = f"/data/git/repositories/{sahip.lower()}/{ad.lower()}.git"
+        subprocess.run(["docker", "exec", "-u", "git", GT_DOCKER, "git", "-C", yol, "fetch", "--prune", "origin"], check=True, capture_output=True)
         durum, yanit = gt("PATCH", f"/repos/{sahip}/{ad}", {"default_branch" : hedef_dal})
-        if durum != 200:
+        if durum != 200 or not isinstance(yanit, dict) or yanit.get("default_branch") != hedef_dal:
             raise RuntimeError(f"varsayılan dal {hedef_dal}: {durum} {yanit}")
 
     return True

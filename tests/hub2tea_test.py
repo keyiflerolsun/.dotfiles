@@ -186,9 +186,6 @@ class Hub2TeaProfilTest(unittest.TestCase):
             if yontem == "GET" and yol == "/repos/ornek/deneme":
                 return 200, {"mirror": True, "default_branch": "main"}
 
-            if yontem == "POST" and yol == "/repos/ornek/deneme/mirror-sync":
-                return 200, None
-
             if yontem == "PATCH" and yol == "/repos/ornek/deneme":
                 return 200, {"default_branch": "master"}
 
@@ -196,12 +193,13 @@ class Hub2TeaProfilTest(unittest.TestCase):
 
         depo = {"owner" : {"login" : "ornek"}, "name" : "deneme", "default_branch" : "master"}
         with mock.patch.object(self.m, "gt", side_effect=sahte_gt), \
-             mock.patch.object(self.m, "token_guncelle", return_value=False):
+             mock.patch.object(self.m, "token_guncelle", return_value=False), \
+             mock.patch.object(self.m.subprocess, "run") as sahte_run:
             sonuc, hata = self.m.isle(depo, dene=False)
 
         self.assertEqual((sonuc, hata), ("dal", ""))
-        self.assertEqual(cagrilar[1], ("POST", "/repos/ornek/deneme/mirror-sync", None))
-        self.assertEqual(cagrilar[2], ("PATCH", "/repos/ornek/deneme", {"default_branch": "master"}))
+        sahte_run.assert_called_once()
+        self.assertEqual(cagrilar[1], ("PATCH", "/repos/ornek/deneme", {"default_branch": "master"}))
 
     def test_ayna_dali_dene_kipinde_degismez(self):
         cagrilar = []
