@@ -122,7 +122,7 @@ kopya() {
 # ? Yazı tipleri: Konsole'un JetBrainsMono Nerd Font'u; sistem paketi varsa depodaki kopya atlanır
 yazi_tipleri() {
     local haric=()
-    if [[ -f /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf ]]; then
+    if [[ -f /usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf ]]; then
         haric=(--exclude='JetBrainsMonoNerdFont*')
     fi
     mkdir -p ~/.local/share/fonts && rsync -a "${haric[@]}" "$D/.local/share/fonts/" ~/.local/share/fonts/

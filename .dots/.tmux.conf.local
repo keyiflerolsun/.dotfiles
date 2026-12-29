@@ -217,8 +217,8 @@ set -g @fzf-url-history-limit '2000'
 #       # 80 sütundan darda şerit yalnız dizin ve makinedir (status-right); 80–119 arası onlarsız, boş zeminden başlar
 #       if (genis < 80) exit
 #       onceki = genis >= 120 ? "#444444" : "default"; sira = 0
-#       ekle(renk(cpu), "", yazi(cpu), sprintf("%d%%", cpu))
-#       ekle(renk(ram), "", yazi(ram), sprintf("%d%%", ram))
+#       ekle(renk(cpu), "", yazi(cpu), sprintf("%d%%", cpu))
+#       ekle(renk(ram), "", yazi(ram), sprintf("%d%%", ram))
 #       ekle(renk(disk), "", yazi(disk), disk "%")
 #       if (pil != "") {
 #         split(pil, p, " "); y = p[1] + 0; durumu = p[2]
