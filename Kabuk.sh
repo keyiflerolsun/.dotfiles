@@ -5,12 +5,12 @@
 # Kurulum betikleri (Sunucu, WSL, Termux, CachyKDE) paketleri kurduktan sonra çağırır; tek başına da koşar, yeniden koşmak güvenlidir.
 # Gerekenler: curl, git, zsh, vim; dil sunucusu için python3 ve venv. Varsayılan kabuğu değiştirmez (chsh çağıranda).
 
-# Yüklemek İçin: `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh | bash`
+# Yüklemek İçin: `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash`
 
 set -euo pipefail
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
     || {
         echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
     }
@@ -18,7 +18,7 @@ eval "$STIL"
 
 # Esitle.sh sunuculara aynı listeyi yazar ve onu bu satırdan okur
 DOTS=(.zshrc .tmux.conf .tmux.conf.local .vimrc .vim/doc/kisayol.txt .vim/plugin/stdheader.vim .local/lib/KekikStil.sh)
-HAM=https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots
+HAM=https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots
 
 # ? Oh My Zsh (--unattended zsh açmaz, kabuğu değiştirmez) ve .zshrc'deki eklentilerden depoda gelmeyen üçü
 zsh_ortami() {
@@ -67,6 +67,7 @@ git_kimligi() {
         git config --global user.name "keyiflerolsun"
         git config --global user.email "keyiflerolsun@gmail.com"
     fi
+    git config --global init.defaultBranch master
     git config --global credential.helper "cache --timeout=36000"
 }
 

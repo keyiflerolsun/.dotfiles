@@ -5,10 +5,10 @@
 
 # ! F-Droid üzerinden indirdikten sonra elle yükseltin ve kurulum komutunu girin!
 
-# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Termux.sh | bash`
+# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Termux.sh | bash`
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
     || {
         echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
     }
@@ -57,14 +57,14 @@ uv_ve_colorls() {
 
 # ? Kabuk ortamı: Oh My Zsh, zsh/tmux/Vim dotfile'ları, Vim eklentileri, git (ortak betik)
 kabuk_ortami() {
-    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash
     # * Termux'ta sudo yok, kullanıcı kendi kabuğunu seçer
     chsh -s zsh
 }
 
 # ? Nerd Font (depodaki JetBrainsMono, Termux'un tek yazı tipi dosyası)
 yazi_tipi() {
-    mkdir -p ~/.termux && curl -fL "https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/share/fonts/JetBrainsMonoNerdFontMono-Regular.ttf" -o ~/.termux/font.ttf && termux-reload-settings
+    mkdir -p ~/.termux && curl -fL "https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/share/fonts/JetBrainsMonoNerdFontMono-Regular.ttf" -o ~/.termux/font.ttf && termux-reload-settings
 }
 
 kurulum "kekik termux" "Android" 5

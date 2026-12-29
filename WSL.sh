@@ -3,10 +3,10 @@
 
 # WSL Debian Temel Kurulum Paketi
 
-# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/WSL.sh | bash`
+# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/WSL.sh | bash`
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
     || {
         echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
     }
@@ -63,7 +63,7 @@ wsl_ayari() {
 
 kabuk_ortami() {
     # ? Kabuk ortamı: Oh My Zsh, zsh/tmux/Vim dotfile'ları, Vim eklentileri, git (ortak betik)
-    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash
 
     # ? Makineye özgü kabuk ayarları .zshrc.local'a (ortak .zshrc her cihazda aynı kalır)
     # * DISPLAY: tkinter penceresi Windows'taki X sunucusuna (Xming) gider

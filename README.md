@@ -20,11 +20,11 @@ Depo bilgisayardaysa `make` yaz: komutlar listelenir. Sıfır makinede:
 
 | Amaç | Komut |
 |---|---|
-| Sunucu kur (Ubuntu 24.04, Debian 13) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Sunucu.sh \| bash` |
-| WSL kur (Debian) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/WSL.sh \| bash` |
-| Termux kur (F-Droid) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Termux.sh \| bash` |
-| Herhangi bir KDE'ye Kekik temasını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/KDE.sh \| bash` |
-| Yalnız kabuk ayarlarını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh \| bash` |
+| Sunucu kur (Ubuntu 24.04, Debian 13) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Sunucu.sh \| bash` |
+| WSL kur (Debian) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/WSL.sh \| bash` |
+| Termux kur (F-Droid) | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Termux.sh \| bash` |
+| Herhangi bir KDE'ye Kekik temasını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/KDE.sh \| bash` |
+| Yalnız kabuk ayarlarını kur | `curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh \| bash` |
 | Kurulumdan sonra Tailscale'e gir | `sudo tailscale up --ssh` |
 | İzlemeye ekle (Beszel) | Hub'daki "Sistem ekle" komutu |
 

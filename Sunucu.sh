@@ -3,13 +3,13 @@
 
 # Ubuntu / Debian Kurulum Paketi (Ubuntu 24.04, Debian 13)
 
-# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Sunucu.sh | bash`
+# Yüklemek İçin: `curl https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Sunucu.sh | bash`
 
 set -euo pipefail
 . /etc/os-release # ID: ubuntu | debian
 
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
-STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
+STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
     || {
         echo "KekikStil.sh alınamadı, internet bağlantısını denetleyin" >&2; exit 1
     }
@@ -89,7 +89,7 @@ uv_ve_colorls() {
 
 # ? Kabuk ortamı: Oh My Zsh, zsh/tmux/Vim dotfile'ları, Vim eklentileri, git (ortak betik)
 kabuk_ortami() {
-    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash
 
     # * Makineye özgü kabuk ayarı .zshrc.local'a (ortak .zshrc her cihazda aynı kalır)
     grep -qs 'ulimit -n' ~/.zshrc.local || printf '\n# ! "too many open files" hatası için\nulimit -n 32768\n' >> ~/.zshrc.local

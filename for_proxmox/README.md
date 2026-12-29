@@ -65,9 +65,9 @@ güncellemeleri `Esitle.sh` yazar.
 
 ```bash
 apt install -y zsh git curl vim tmux fzf fd-find zoxide bat ripgrep jq fastfetch micro clangd python3-venv ruby-dev build-essential iperf3
-curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/Kabuk.sh | bash
+curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash
 mkdir -p ~/.local/bin && ln -sf /usr/bin/fdfind ~/.local/bin/fd && gem install --no-document colorls && chsh -s "$(which zsh)"
-curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/main/for_proxmox/host/zshenv -o /root/.zshenv   # Tailscale SSH'ta boş kalan LANG
+curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/for_proxmox/host/zshenv -o /root/.zshenv   # Tailscale SSH'ta boş kalan LANG
 ```
 
 ## 4. Telegram bildirimleri

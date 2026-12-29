@@ -182,13 +182,38 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
     return True
 
 
+def dal_guncelle(sahip: str, ad: str, hedef_dal: str, mevcut_dal: str, dene: bool) -> bool:
+    """GitHub'da varsayılan dal değişmişse aynayı tazeleyip Gitea'daki varsayılan dalı eşitler."""
+    if not hedef_dal or hedef_dal == mevcut_dal:
+        return False
+
+    if not dene:
+        gt("POST", f"/repos/{sahip}/{ad}/mirror-sync", sure=300)
+        durum, yanit = gt("PATCH", f"/repos/{sahip}/{ad}", {"default_branch" : hedef_dal})
+        if durum != 200:
+            raise RuntimeError(f"varsayılan dal {hedef_dal}: {durum} {yanit}")
+
+    return True
+
+
 def isle(depo: dict, dene: bool) -> tuple[str, str]:
     sahip = GT_KULLANICI if depo["owner"]["login"] == GH_KULLANICI else depo["owner"]["login"]
     ad    = depo["name"]
     try:
         durum, mevcut = gt("GET", f"/repos/{sahip}/{ad}")
         if durum == 200 and mevcut["mirror"]:
-            return ("token" if token_guncelle(sahip, ad, dene) else "tamam"), ""
+            tok = token_guncelle(sahip, ad, dene)
+            dal = dal_guncelle(sahip, ad, depo.get("default_branch") or "", mevcut.get("default_branch") or "", dene)
+            if tok and dal:
+                return "guncel", ""
+
+            if tok:
+                return "token", ""
+
+            if dal:
+                return "dal", ""
+
+            return "tamam", ""
 
         if durum not in (200, 404):
             raise RuntimeError(f"Gitea sorgusu {durum} {mevcut}")

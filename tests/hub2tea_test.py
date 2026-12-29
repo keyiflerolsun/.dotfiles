@@ -178,6 +178,46 @@ class Hub2TeaProfilTest(unittest.TestCase):
             "image" : base64.b64encode(b"USERIMG").decode(),
         }))
 
+    def test_ayna_varsayilan_dali_esitlenir(self):
+        cagrilar = []
+
+        def sahte_gt(yontem, yol, govde=None, sure=60):
+            cagrilar.append((yontem, yol, govde))
+            if yontem == "GET" and yol == "/repos/ornek/deneme":
+                return 200, {"mirror": True, "default_branch": "main"}
+
+            if yontem == "POST" and yol == "/repos/ornek/deneme/mirror-sync":
+                return 200, None
+
+            if yontem == "PATCH" and yol == "/repos/ornek/deneme":
+                return 200, {"default_branch": "master"}
+
+            raise AssertionError(f"beklenmeyen çağrı: {yontem} {yol}")
+
+        depo = {"owner" : {"login" : "ornek"}, "name" : "deneme", "default_branch" : "master"}
+        with mock.patch.object(self.m, "gt", side_effect=sahte_gt), \
+             mock.patch.object(self.m, "token_guncelle", return_value=False):
+            sonuc, hata = self.m.isle(depo, dene=False)
+
+        self.assertEqual((sonuc, hata), ("dal", ""))
+        self.assertEqual(cagrilar[1], ("POST", "/repos/ornek/deneme/mirror-sync", None))
+        self.assertEqual(cagrilar[2], ("PATCH", "/repos/ornek/deneme", {"default_branch": "master"}))
+
+    def test_ayna_dali_dene_kipinde_degismez(self):
+        cagrilar = []
+
+        def sahte_gt(yontem, yol, govde=None, sure=60):
+            cagrilar.append((yontem, yol))
+            return 200, {"mirror": True, "default_branch": "main"}
+
+        depo = {"owner" : {"login" : "ornek"}, "name" : "deneme", "default_branch" : "master"}
+        with mock.patch.object(self.m, "gt", side_effect=sahte_gt), \
+             mock.patch.object(self.m, "token_guncelle", return_value=False):
+            sonuc, hata = self.m.isle(depo, dene=True)
+
+        self.assertEqual((sonuc, hata), ("dal", ""))
+        self.assertEqual(cagrilar, [("GET", "/repos/ornek/deneme")])
+
 
 if __name__ == "__main__":
     unittest.main()
