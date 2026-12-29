@@ -16,22 +16,22 @@ UYGULA=0
 eval "$(grep -m1 '^DOTS=' Kabuk.sh)"
 YEREL=$(cd .dots && md5sum "${DOTS[@]}")
 # Hedefte aynı listenin özeti; eksik dosya "- <ad>" satırıyla gelir ve fark sayılır
-OZET="cd /root && for f in ${DOTS[*]}; do md5sum \"\$f\" 2>/dev/null || echo \"- \$f\"; done"
+OZET="for f in ${DOTS[*]}; do md5sum \"\$f\" 2>/dev/null || echo \"- \$f\"; done"
 
 # Yerel ssh yapılandırması Include'suz okunur (sistem Include'u bu makinede bozuk)
 ssh_() { ssh -F "$HOME/.ssh/config" -o BatchMode=yes -o ConnectTimeout=8 "$@"; }
 
-# $1 etiket, kalanı hedefte stdin'den komut koşturan önek: (ssh_ root@h) ya da (ssh_ root@node pct exec ID --)
+# $1 etiket, $2 hedef ev dizini, kalanı hedefte stdin'den komut koşturan önek: (ssh_ root@h) ya da (ssh_ root@node pct exec ID --)
 dots() {
-    local etiket=$1 fark; shift
-    "$@" test -d /root/.oh-my-zsh < /dev/null || {
+    local etiket=$1 ev=$2 fark; shift 2
+    "$@" test -d "$ev/.oh-my-zsh" < /dev/null || {
         sonuk "$etiket" "zsh yok, atlandı"; return 0
     }
-    fark=$(diff <(echo "$YEREL") <("$@" sh -s <<< "$OZET") | awk '/^>/ {print $3}' | tr '\n' ' ') || true
+    fark=$(diff <(echo "$YEREL") <("$@" sh -s <<< "cd $ev && $OZET") | awk '/^>/ {print $3}' | tr '\n' ' ') || true
     if [[ -z $fark ]]; then
         iyi "$etiket" eşit
     elif ((UYGULA)); then
-        tar -C .dots -cf - "${DOTS[@]}" | "$@" tar -xf - -C /root --no-same-owner
+        tar -C .dots -cf - "${DOTS[@]}" | "$@" tar -xf - -C "$ev" --no-same-owner
         iyi "$etiket" "yazıldı: ${fark% }"
     else
         uyari "$etiket" "farklı: ${fark% }"
@@ -135,14 +135,26 @@ cozumleyici() {
     esac
 }
 
+# kullanicilar <etiket öneki> <hedefte root olarak komut koşturan önek>: /home/*/.oh-my-zsh olan kullanıcıların kabuk ve araçlarını eşitler
+kullanicilar() {
+    local on=$1 ev kul; shift
+    while IFS= read -r ev; do
+        [[ -n $ev ]] || continue
+        kul=${ev#/home/}
+        dots "$on ($kul)" "$ev" "$@" runuser -u "$kul" -- env HOME="$ev"
+        araclar "$@" runuser -u "$kul" -- env HOME="$ev"
+    done < <("$@" sh -s <<< 'for d in /home/*/.oh-my-zsh; do [ -d "$d" ] && echo "${d%/.oh-my-zsh}"; done; :')
+}
+
 baslik "kekik eşitle" "$( ((UYGULA)) && echo yazılıyor || echo "yalnız fark, yazmak için -y")"
 # Bu makinenin dotfile'ları depoya bağlıdır, yalnız araçları güncellenir
 bolum "$HOSTNAME"
 araclar
 for h in "$@"; do
     bolum "$h"
-    dots kabuk ssh_ "root@$h"
+    dots kabuk /root ssh_ "root@$h"
     araclar ssh_ "root@$h"
+    kullanicilar kabuk ssh_ "root@$h"
     ssh_ "root@$h" 'command -v pct' < /dev/null > /dev/null || continue
 
     # Node: ortak betikler ve disk aşınma kaydı (rsync -n farkı listeler, yazmaz)
@@ -164,8 +176,9 @@ for h in "$@"; do
     ((UYGULA)) && ssh_ "root@$h" 'systemctl daemon-reload && systemctl enable -q --now kesinti-izle.timer esitlik-iz.timer ct-buyut.timer' < /dev/null
 
     for id in $(ssh_ "root@$h" "pct list" | awk 'NR > 1 && $2 == "running" {print $1}'); do
-        dots "CT $id" ssh_ "root@$h" pct exec "$id" --
+        dots "CT $id" /root ssh_ "root@$h" pct exec "$id" --
         araclar ssh_ "root@$h" pct exec "$id" --
+        kullanicilar "CT $id" ssh_ "root@$h" pct exec "$id" --
         birimler birimler ssh_ "root@$h" pct exec "$id" --
         cozumleyici ssh_ "root@$h" pct exec "$id" --
     done
