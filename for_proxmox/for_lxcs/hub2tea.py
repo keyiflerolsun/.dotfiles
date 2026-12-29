@@ -2,8 +2,9 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
 # GitHub'daki bütün depoları (kişisel + organizasyon) Gitea'ya pull mirror olarak kurar.
-# Eşitlemeyi Gitea kendisi yapar (8 saatte bir); bu betik yalnız eksik mirror'ı ekler, mirror olmayan
-# eski kopyayı mirror'a çevirir ve mirror'ların uzak adresindeki GitHub token'ını güncel tutar.
+# Eşitlemeyi Gitea kendisi yapar (8 saatte bir); bu betik eksik mirror'ı ekler, mirror olmayan
+# eski kopyayı mirror'a çevirir, mirror uzak adresindeki GitHub token'ını güncel tutar ve
+# kullanıcı ile organizasyon profillerini (ad, açıklama, site, konum, e-posta, avatar) eşitler.
 # GitHub'da olmayan Gitea depolarına dokunmaz; GITHUB_EXCLUDE'daki sahiplerin depolarını atlar.
 
 from concurrent.futures import ThreadPoolExecutor
@@ -58,20 +59,87 @@ def github_depolari() -> list[dict]:
         sayfa += 1
 
 
-def organizasyon_hazirla(ad: str):
-    if gt("GET", f"/orgs/{ad}")[0] == 200:
+def web_adresi(deger: str | None) -> str:
+    adres = (deger or "").strip()
+    if adres and not adres.startswith(("http://", "https://")):
+        return f"https://{adres}"
+
+    return adres
+
+
+def avatar_indir(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=30) as yanit:
+        return yanit.read()
+
+
+def avatar_esitle(yol: str, url: str | None, dene: bool):
+    if not url or dene:
         return
 
-    govde = {"username": ad, "full_name": ad, "visibility": "private"}
-    durum, veri = gh(f"/orgs/{ad}")
-    if durum == 200:
-        govde["full_name"]   = veri.get("name") or ad
-        govde["description"] = veri.get("description") or ""
-        govde["visibility"]  = "public" if veri.get("public_repos", 0) > 0 else "private"
+    resim       = avatar_indir(url)
+    durum, veri = gt("POST", yol, {"image" : base64.b64encode(resim).decode()})
+    if durum not in (200, 204):
+        raise RuntimeError(f"avatar {yol}: {durum} {veri}")
 
-    durum, veri = gt("POST", "/orgs", govde)
-    if durum not in (201, 422):  # 422: aynı anda başka thread oluşturdu
-        raise RuntimeError(f"organizasyon {ad}: {durum} {veri}")
+
+def profil_guncelle(yol: str, mevcut: dict, hedef: dict, avatar_yol: str, avatar_url: str | None, dene: bool) -> str:
+    degisti = any((mevcut.get(k) or "").strip() != v for k, v in hedef.items())
+    if degisti and not dene:
+        durum, yanit = gt("PATCH", yol, hedef)
+        if durum != 200:
+            raise RuntimeError(f"profil güncelleme {yol}: {durum} {yanit}")
+
+    avatar_esitle(avatar_yol, avatar_url, dene)
+    return "profil" if degisti else "tamam"
+
+
+def kullanici_esitle(dene: bool) -> str:
+    durum, veri = gh(f"/users/{GH_KULLANICI}")
+    if durum != 200:
+        raise RuntimeError(f"GitHub kullanıcı {GH_KULLANICI}: {durum} {veri}")
+
+    hedef = {
+        "full_name"   : (veri.get("name") or "").strip(),
+        "description" : (veri.get("bio") or "").strip(),
+        "website"     : web_adresi(veri.get("blog")),
+        "location"    : (veri.get("location") or "").strip(),
+    }
+    durum, mevcut = gt("GET", "/user/settings")
+    if durum != 200:
+        raise RuntimeError(f"Gitea kullanıcı ayarları: {durum} {mevcut}")
+
+    return profil_guncelle("/user/settings", mevcut, hedef, "/user/avatar", veri.get("avatar_url"), dene)
+
+
+def organizasyon_esitle(ad: str, dene: bool) -> str:
+    durum, veri = gh(f"/orgs/{ad}")
+    if durum == 404:
+        durum, veri = gh(f"/users/{ad}")
+
+    veri  = veri if durum == 200 else {}
+    hedef = {
+        "full_name"   : (veri.get("name") or ad).strip(),
+        "description" : (veri.get("description") or veri.get("bio") or "").strip(),
+        "website"     : web_adresi(veri.get("blog")),
+        "location"    : (veri.get("location") or "").strip(),
+        "email"       : (veri.get("email") or "").strip(),
+        "visibility"  : "public" if veri.get("public_repos", 0) > 0 else "private",
+    }
+    durum, mevcut = gt("GET", f"/orgs/{ad}")
+    if durum == 404:
+        if not dene:
+            durum, yanit = gt("POST", "/orgs", {"username" : ad, **hedef})
+            if durum not in (201, 422):
+                raise RuntimeError(f"organizasyon {ad}: {durum} {yanit}")
+
+            avatar_esitle(f"/orgs/{ad}/avatar", veri.get("avatar_url"), dene)
+
+        return "org"
+
+    if durum != 200:
+        raise RuntimeError(f"Gitea organizasyon {ad}: {durum} {mevcut}")
+
+    return profil_guncelle(f"/orgs/{ad}", mevcut, hedef, f"/orgs/{ad}/avatar", veri.get("avatar_url"), dene)
 
 
 def ayna_kur(depo: dict, sahip: str):
@@ -108,22 +176,8 @@ def token_guncelle(sahip: str, ad: str, dene: bool) -> bool:
     if not dene:
         yeni = parca._replace(netloc=f"{parca.username}:{GH_TOKEN}@{parca.hostname}").geturl()
         # Docker servisinin içinden git kullanıcısıyla yazılır; host'tan yazmak dosya sahibini root yapar.
-        subprocess.run(
-            [
-                "docker",
-                "exec",
-                "-u",
-                "git",
-                GT_DOCKER,
-                "git",
-                "-C",
-                f"/data/git/repositories/{sahip.lower()}/{ad.lower()}.git",
-                "config",
-                "remote.origin.url",
-                yeni
-            ],
-            check = True, capture_output=True,
-        )
+        yol = f"/data/git/repositories/{sahip.lower()}/{ad.lower()}.git"
+        subprocess.run(["docker", "exec", "-u", "git", GT_DOCKER, "git", "-C", yol, "config", "remote.origin.url", yeni], check=True, capture_output=True)
 
     return True
 
@@ -148,13 +202,21 @@ def isle(depo: dict, dene: bool) -> tuple[str, str]:
             if durum != 204:
                 raise RuntimeError(f"silme {durum} {veri}")
 
-        if sahip != GT_KULLANICI:
-            organizasyon_hazirla(sahip)
-
         ayna_kur(depo, sahip)
         return islem, ""
     except Exception as hata:
         return "hata", str(hata)
+
+
+def profil_isle(ad: str, islev, dene: bool, sayac: dict):
+    try:
+        sonuc = islev(dene)
+        if sonuc != "tamam":
+            sayac[sonuc] = sayac.get(sonuc, 0) + 1
+            print(f"{sonuc:6} {ad}", flush=True)
+    except Exception as hata:
+        sayac["hata"] = sayac.get("hata", 0) + 1
+        print(f"hata   {ad} {hata}", flush=True)
 
 
 def main():
@@ -173,6 +235,12 @@ def main():
         depolar = [d for d in depolar if d["full_name"] in args.depolar]
 
     sayac = {}
+    if any(d["owner"]["login"] == GH_KULLANICI for d in depolar):
+        profil_isle(GT_KULLANICI, kullanici_esitle, args.dene, sayac)
+
+    for sahip in sorted({d["owner"]["login"] for d in depolar if d["owner"]["login"] != GH_KULLANICI}):
+        profil_isle(sahip, lambda dene, s=sahip: organizasyon_esitle(s, dene), args.dene, sayac)
+
     with ThreadPoolExecutor(args.paralel) as havuz:
         for depo, (sonuc, ayrinti) in zip(depolar, havuz.map(lambda d: isle(d, args.dene), depolar)):
             sayac[sonuc] = sayac.get(sonuc, 0) + 1
