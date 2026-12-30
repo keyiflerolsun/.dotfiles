@@ -161,9 +161,9 @@ lxc_yenile() {
     ' >> "$LOG_FILE" 2>&1
 
     pct exec "$tmp" -- env DEBIAN_FRONTEND=noninteractive bash -c '
-        apt-get update
-        apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
-        apt-get -y autoremove --purge
+        apt-get -o DPkg::Lock::Timeout=120 update
+        apt-get -o DPkg::Lock::Timeout=120 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+        apt-get -o DPkg::Lock::Timeout=120 -y autoremove --purge
     ' >> "$LOG_FILE" 2>&1 &
     spin_wait $! "apt $tmp" "paketler güncelleniyor"
     iyi "apt $tmp" "güncel"
@@ -190,7 +190,7 @@ lxc_yenile() {
         systemctl disable --now motd-news.timer systemd-resolved 2>/dev/null || true
         systemctl enable unattended-upgrades fail2ban docker 2>/dev/null || true
         docker image prune -f >/dev/null 2>&1 || true
-        apt-get clean
+        apt-get -o DPkg::Lock::Timeout=120 clean
         journalctl --vacuum-time=1s >/dev/null 2>&1 || true
         rm -rf /root/kurulum.sh /root/.*_history /root/.cache /tmp/* /var/tmp/* \
             /etc/*.dpkg-old /etc/ssh/*.ucf-dist /etc/.resolv.conf.systemd-resolved.bak /root/.ssh/known_hosts.old
@@ -264,9 +264,9 @@ vm_yenile() {
 set -euo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive
 exec > /root/sablon_is.log 2>&1
-apt-get update
-apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
-apt-get -y autoremove --purge
+apt-get -o DPkg::Lock::Timeout=120 update
+apt-get -o DPkg::Lock::Timeout=120 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+apt-get -o DPkg::Lock::Timeout=120 -y autoremove --purge
 curl -4 -fsSL "$DOT_RAW/Sunucu.sh" | sed '/^sudo reboot$/d' > /root/kurulum.sh
 bash /root/kurulum.sh < /dev/null
 rm -f /root/kurulum.sh
@@ -298,7 +298,7 @@ systemctl disable --now motd-news.timer 2>/dev/null || true
 systemctl enable unattended-upgrades fail2ban docker 2>/dev/null || true
 systemctl reset-failed 2>/dev/null || true
 docker image prune -f > /dev/null 2>&1 || true
-apt-get clean
+apt-get -o DPkg::Lock::Timeout=120 clean
 journalctl --vacuum-time=1s > /dev/null 2>&1 || true
 rm -rf /root/.*_history /root/.cache /tmp/* /var/tmp/* \
     /etc/*.dpkg-old /etc/ssh/*.ucf-dist /root/.ssh/known_hosts.old
