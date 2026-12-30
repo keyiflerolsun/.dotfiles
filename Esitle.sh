@@ -47,8 +47,21 @@ ARACLAR=$(
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH" TERM="${TERM:-xterm-256color}"
 [ -d ~/.oh-my-zsh ] || exit 3
 depolar=$(for d in ~/.oh-my-zsh ~/.oh-my-zsh/custom/plugins/* ~/.tmux/plugins/* ~/.vim/plugged/*; do [ -e "$d/.git" ] && [ ! -L "$d" ] && echo "$d"; done)
+# Uzak varsayılan dal adı değiştiyse (main <-> master) tek-dal klonu yeni dala geçirir
+dal_onar() {
+    local d=$1 dal
+    git -C "$d" symbolic-ref -q HEAD > /dev/null || return 1
+    dal=$(git -C "$d" ls-remote --symref origin HEAD 2> /dev/null < /dev/null | awk '$1 == "ref:" && $3 == "HEAD" {sub("refs/heads/", "", $2); print $2}')
+    [ -n "$dal" ] || return 1
+    git -C "$d" remote set-branches origin "$dal" > /dev/null 2>&1 || return 1
+    git -C "$d" fetch -qp origin 2> /dev/null < /dev/null || return 1
+    git -C "$d" branch -M "$dal" > /dev/null 2>&1 || return 1
+    git -C "$d" branch --set-upstream-to="origin/$dal" "$dal" > /dev/null 2>&1 || return 1
+}
 # Birlikte indirilir: sırayla makine başına ~16 sn sürüyordu
-for d in $depolar; do git -C "$d" fetch -q 2> /dev/null < /dev/null || echo "! ${d##*/}" & done
+for d in $depolar; do
+    { git -C "$d" fetch -q 2> /dev/null < /dev/null || { [ "$UYGULA" = 1 ] && dal_onar "$d"; } || echo "! ${d##*/}"; } &
+done
 wait
 # Hiç kurulmamış eklenti güncellenecekler arasında görünmez, ayrıca aranır: tmux onu ilk açılışında kurar
 for d in $(awk '/^set -g @plugin / {gsub(/\047/, ""); sub(/.*\//, ""); print}' ~/.tmux.conf.local); do
