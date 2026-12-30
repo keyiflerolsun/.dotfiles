@@ -153,10 +153,11 @@ lxc_yenile() {
         sleep 1
     done
 
-    # Paralel A+AAAA sorgusunda conntrack 5 sn takılmasın; geçici tek istek seçeneği
+    # Paralel A+AAAA sorgusunda conntrack 5 sn takılmasın; şablonda tailscale oturumu boşken docker restart 180 sn beklemesin
     pct exec "$tmp" -- bash -c '
         systemctl disable --now systemd-resolved 2>/dev/null || true
-        rm -f /etc/resolv.conf
+        rm -f /etc/resolv.conf /etc/systemd/system/docker.service.d/10-tailscale-dns.conf
+        systemctl daemon-reload
         printf "nameserver %s\noptions single-request-reopen\n" "'"${nameserver:-1.1.1.1}"'" > /etc/resolv.conf
     ' >> "$LOG_FILE" 2>&1
 
@@ -264,6 +265,8 @@ vm_yenile() {
 set -euo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive
 exec > /root/sablon_is.log 2>&1
+rm -f /etc/systemd/system/docker.service.d/10-tailscale-dns.conf
+systemctl daemon-reload
 apt-get -o DPkg::Lock::Timeout=120 update
 apt-get -o DPkg::Lock::Timeout=120 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
 apt-get -o DPkg::Lock::Timeout=120 -y autoremove --purge
