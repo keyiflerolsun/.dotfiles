@@ -10,7 +10,7 @@ help:
 	hedefler Makefile
 
 ##@ KURULUM
-setup: ## İndirir, /opt/zapret'e kurar; servis ve DNS
+setup: ## İndirir, /opt/zapret'e kurar; servis (varsayılan kapalı) ve DNS
 	@./kur.sh
 
 sync: ## Yalnız ayarı, istisnayı ve DNS'i uygular
@@ -19,7 +19,8 @@ sync: ## Yalnız ayarı, istisnayı ve DNS'i uygular
 	sudo install -m 644 config /opt/zapret/config
 	sudo install -m 644 hosts-user-exclude.txt /opt/zapret/ipset/zapret-hosts-user-exclude.txt
 	sudo install -Dm 644 10-cloudflare-dot.conf /etc/systemd/resolved.conf.d/10-cloudflare-dot.conf
-	sudo systemctl restart systemd-resolved zapret
+	sudo systemctl restart systemd-resolved
+	sudo systemctl try-restart zapret
 	printf '\n  %s\n\n' "$$(servis_kapsulu zapret)"
 
 uninstall: ## Servisi, /opt/zapret'i ve DNS ayarını kaldırır

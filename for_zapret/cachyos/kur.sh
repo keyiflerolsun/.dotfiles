@@ -31,8 +31,8 @@ yerlestir() {
 servis() {
     install -m 644 "$HEDEF/init.d/systemd/zapret.service" /etc/systemd/system/zapret.service
     systemctl daemon-reload
-    systemctl enable --now zapret
-    systemctl is-active --quiet zapret
+    # Varsayılan kapalı kalır; gerektiğinde `make start` ile açılır
+    systemctl disable --now zapret 2> /dev/null || true
 }
 
 # * MagicDNS'i bozmamak için Domains=~. yok, DoT opportunistic
@@ -47,4 +47,4 @@ adim "$HEDEF" yerlestir
 adim "systemd servisi" servis
 adim "Cloudflare DNS-over-TLS" dns
 bitti
-bilgi durum "make status"
+bilgi kullanim "make start · make status"
