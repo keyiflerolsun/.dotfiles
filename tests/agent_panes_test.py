@@ -35,7 +35,7 @@ class AgentPanes(unittest.TestCase):
         return self.run_("tmux", *args)
 
     def session(self, pane, status, pid=None, session=SESSION):
-        data = {"pid" : pid or os.getpid(), "tmux" : f"Claude:@0.{pane}", "status" : status, "sessionId" : session}
+        data = {"pid" : pid or os.getpid(), "tmux" : f"Claude:@0.{pane}", "sessionId" : session} | ({"status" : status} if status else {})
         (self.sessions / f"{pane[1:]}.json").write_text(json.dumps(data))
 
     def states(self):
@@ -50,6 +50,8 @@ class AgentPanes(unittest.TestCase):
         self.assertEqual(self.states(), ["busy", "idle"])
         self.session(second, "shell")
         self.assertEqual(self.states(), ["busy", "idle"])
+        self.session(second, None)  # açılmakta olan oturum
+        self.assertEqual(self.states(), ["busy", ""])
         self.session(first, "waiting")
         (self.sessions / f"{second[1:]}.json").unlink()
         self.assertEqual(self.states(), ["waiting", ""])

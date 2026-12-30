@@ -51,8 +51,9 @@ def sessions() -> dict[str, dict]:
 
 def state_of(pane: dict, live: dict[str, dict]) -> str:
     if data := live.get(pane["pane_id"]):
-        # "shell": tur bitti, yalnız arka plan kabuğu açık; istem boşta
-        return "idle" if data["status"] == "shell" else data["status"]
+        # "shell": tur bitti, yalnız arka plan kabuğu açık; istem boşta. Yeni açılan oturumun dosyasında durum henüz yoktur
+        status = data.get("status", "")
+        return "idle" if status == "shell" else status
     # agy kapanınca başlığı kalır: bölmede hâlâ agy koşmalı
     return TITLES.get(pane["pane_title"][:1], "") if pane["pane_current_command"] == "agy" else ""
 
