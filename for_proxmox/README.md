@@ -100,7 +100,8 @@ kapatır (geri dönüş: `systemctl enable --now systemd-resolved`). Değişikli
 | `host/ct-buyut.timer` | Yarım saatte bir `resizer.sh --buyut`: %75'i geçen CT'nin kotasını sormadan büyütür, küçültmez | Evet |
 | `pve/backup.sh` | Node ayarlarının ve durumunun arşivi (`/root/kekik_backups/`) | Evet |
 | `pve/updater.sh` | Node'ları ve çalışan CT'leri sırayla günceller | Onayla |
-| `pve/cloudflared_updater.sh` | `cloudflared` Docker servisini yeni imajla kurar, düşerse eskisine döner | Onayla |
+| `pve/cloudflared_updater.sh` | `cloudflared` Docker servisini yeni imajla kurar, düşerse eskisine döner (`-y` onaysız) | Onayla |
+| `pve/template_updater.sh` | Node'daki LXC ve VM şablonlarını geçici klonda güncelleyip geri paketler (`-y`, `--yedek <depo>`) | Onayla |
 | `host/smart-iz` | Günde bir NVMe aşınma satırı | Hayır |
 | `host/kesinti-izle` | Elektrik kesintisi sürerse node'u kapatır (`--kuru` kapatmadan karar verir) | Evet |
 | `host/esitlik-iz` | Başarısız birim, bekleyen güncelleme ve yapılandırma özetini saatte bir journal'a yazar | Hayır |

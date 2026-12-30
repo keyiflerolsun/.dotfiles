@@ -162,8 +162,9 @@ for h in "$@"; do
     ((UYGULA)) && kuru=()
     # Yalnız içerik ve izin karşılaştırılır: tarih klonlandığı güne, sahip ve grup yazma izni klonlayan makinenin kullanıcısına ve umask'ına bağlıdır
     rs=(rsync -rlpc --chmod=go-w --itemize-changes "${kuru[@]}" -e "ssh -F $HOME/.ssh/config")
-    # Çıktı stili betiklerin yanına gider: node'da Oh My Zsh olmasa da çalışırlar
-    dosyalar pve --delete for_proxmox/pve/ .dots/.local/lib/KekikStil.sh "root@$h:/root/pve/"
+    # Çıktı stili betiklerin yanına gider: node'da Oh My Zsh olmasa da çalışırlar; systemd drop-in'leri şablon yenileme için pve/systemd/ altında
+    dosyalar pve --delete --exclude=systemd/ for_proxmox/pve/ .dots/.local/lib/KekikStil.sh "root@$h:/root/pve/"
+    dosyalar pve-systemd --delete for_proxmox/for_lxcs/systemd/ "root@$h:/root/pve/systemd/"
     dosyalar smart-iz --chmod=755 for_proxmox/host/smart-iz "root@$h:/etc/cron.daily/smart-iz"
     # Kesinti kapanışı: betik ve birimler; ayar (/etc/kesinti-izle.conf, parola) makinede kalır, buradan yazılmaz
     dosyalar kesinti-izle --chmod=755 for_proxmox/host/kesinti-izle "root@$h:/usr/local/sbin/kesinti-izle"

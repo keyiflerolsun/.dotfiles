@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Kümedeki host'larda ve çalışan LXC'lerde cloudflared container'ını yeni imajla yeniden kurar; hata olursa eskisi geri gelir.
-# Kullanım: cloudflared_updater.sh [vmid]; vmid verilirse yalnız o çalışan CT (şablon yenilemesindeki geçici CT).
+# Kullanım: cloudflared_updater.sh [-y] [vmid]; vmid verilirse yalnız o çalışan CT (şablon yenilemesindeki geçici CT).
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 set -uo pipefail
 need_pve
 lock cloudflared_updater
+EVET=0
+[[ ${1:-} == -y ]] && {
+    EVET=1
+    shift
+}
 ONLY=${1:-}
 
 LOG_FILE=/var/log/cloudflared_updater.log
@@ -24,11 +29,13 @@ banner "cloudflared güncelleme" "log: $LOG_FILE"
 echo
 bilgi kapsam "host ve çalışan CT'deki cloudflared yeni imajla yeniden kurulur"
 sonuk atlanan "Docker'ı olmayanlar, Compose, Swarm ve desteklenmeyen özel ayarlar"
-confirm 'Başlansın mı?' || {
-    echo
-    sonuk iptal "hiçbir şey değişmedi"
-    echo; exit 0
-}
+if ((EVET == 0)); then
+    confirm 'Başlansın mı?' || {
+        echo
+        sonuk iptal "hiçbir şey değişmedi"
+        echo; exit 0
+    }
+fi
 : > "$LOG_FILE" || exit 1
 
 remote_script=$(cat << 'REMOTE'
