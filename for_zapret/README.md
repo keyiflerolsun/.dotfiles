@@ -20,7 +20,7 @@ Zapret, internet sağlayıcısının DPI ile yaptığı site engellerini paketle
 | Strateji ara (engel değişince) | `make blockcheck` |
 | Keenetic router'a kur | aşağıda [Keenetic](#keenetic) |
 
-`make setup` sabit sürümü (`kur.sh` içinde `SURUM`) GitHub'dan indirir, sha256'yı doğrular, `/opt/zapret`'i baştan kurar.
+`make setup` sabit sürümü (`kur.sh` içinde `SURUM`) GitHub'dan indirir, sha256'yı doğrular, `/opt/zapret`'i baştan kurar ve `zapret.service`'i varsayılan kapalı bırakır (`disable --now`); ihtiyaç olunca `make start` ile açılır, `make sync` yalnız çalışıyorsa yeniden başlatır.
 Sürüm yükseltmede `SURUM` ve `SHA256` birlikte değişir, ardından `make blockcheck`: ayardaki `NFQWS_OPT` bayrakları sürüme bağlı.
 
 ## Keenetic
