@@ -251,6 +251,7 @@ cleanup() {
         kill "$child_pid" 2> /dev/null || :
         wait "$child_pid" 2> /dev/null || :
     }
+
     exit 130
 }
 trap cleanup INT TERM

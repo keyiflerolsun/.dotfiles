@@ -33,6 +33,7 @@ if [[ ${1:-} == --buyut ]]; then
             failed=1
         fi
     done < <(pct list | tail -n +2)
+
     exit "$failed"
 fi
 
@@ -77,6 +78,7 @@ if ((${#PLAN[@]} == 0)); then
     echo
     iyi tamam "bütün CT'ler ideal boyutta, değişiklik yok"
     echo
+
     exit 0
 fi
 
@@ -84,6 +86,7 @@ if ! confirm 'Değişiklikler uygulansın mı?'; then
     echo
     sonuk iptal "hiçbir değişiklik yapılmadı"
     echo
+
     exit 0
 fi
 
@@ -118,6 +121,7 @@ echo
 if ((FAILED)); then
     kotu bitti "$FAILED işlem tamamlanamadı"
     echo
+
     exit 1
 fi
 iyi tamam "${#PLAN[@]} CT boyutlandırıldı"

@@ -165,6 +165,7 @@ for c in "${CIHAZLAR[@]}"; do
     if [[ -n $hata ]]; then
         ((kapali++))
         satir "$SOLUK" "$ad" "$SOLUK" "$ip" "$SOLUK" KAPALI "$SOLUK" - "$SOLUK" - "$SOLUK" - "$SOLUK" - "$SOLUK" - "$SOLUK" "$hata"
+
         continue
     fi
 

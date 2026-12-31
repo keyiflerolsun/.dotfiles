@@ -56,6 +56,7 @@ if [[ "$rate_w" == "0" ]]; then
     baslik "batarya" "$(hostname)"
     uyari güç "0 W okunuyor: şarjda ve dolu olabilir"
     echo
+
     exit 2
 fi
 
@@ -96,6 +97,7 @@ rapl_cpu_power_w() {
     uj=$((e1 - e0)) # microjoule
     W=$(awk -v uj="$uj" -v dt="$SAMPLE_SEC" 'BEGIN{printf "%.2f", (uj/1000000.0)/dt}')
     printf "%s" "$W"
+
     return 0
 }
 

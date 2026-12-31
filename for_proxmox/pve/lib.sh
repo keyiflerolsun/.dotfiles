@@ -19,6 +19,7 @@ yuzde() { printf '%3d%% %s' "$1" "$(cubuk "$1" "$2")"; }
 need_pve() {
     ((EUID == 0)) && [[ -d /etc/pve/nodes ]] && return
     kotu proxmox "node üzerinde root olarak çalıştırın" >&2
+
     exit 1
 }
 
@@ -64,6 +65,7 @@ spin_wait() {
         wait "$pid" || rc=$?
         kill -0 "$pid" 2> /dev/null || break
     done
+
     return "$rc"
 }
 
@@ -113,6 +115,7 @@ ct_disk() {
         } < <(zfs get -Hpo value referenced,refquota "$CT_DS" 2> /dev/null)
         CT_USED=${CT_USED:-0}
         CT_REFQUOTA=${CT_REFQUOTA:-0}
+
         return 0
     fi
     path=$(pvesm path "$volid" 2> /dev/null)

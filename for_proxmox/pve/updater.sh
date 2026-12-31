@@ -40,6 +40,7 @@ for node in /etc/pve/nodes/*/; do
         # bozuk paket bütün kümeye yayılmasın
         kotu host "hata (loga bakın), kalan node'lar atlandı"
         echo
+
         exit 1
     fi
 

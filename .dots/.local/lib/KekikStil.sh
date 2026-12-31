@@ -253,5 +253,6 @@ _cikis() {
     ((_UST)) && rm -f "$KEKIK_UYARILAR"
     # * Betik geçici dosya bırakıyorsa `temizlik` işlevini tanımlar
     declare -F temizlik > /dev/null && temizlik
+
     exit "$kod"
 }

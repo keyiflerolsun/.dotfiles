@@ -55,6 +55,7 @@ if ((rc > 1)); then
     rm -f "$BACKUP_FILE"
     kotu arşiv "paketlenemedi (rc=$rc): $(tail -1 "$ERR_FILE")"
     echo
+
     exit 1
 fi
 iyi arşiv "$BACKUP_FILE"

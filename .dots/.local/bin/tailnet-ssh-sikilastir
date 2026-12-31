@@ -196,4 +196,5 @@ for h in "${hedefler[@]}"; do
     }
 done
 echo
+
 exit "$hata"

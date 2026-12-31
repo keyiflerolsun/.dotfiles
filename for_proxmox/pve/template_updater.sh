@@ -85,6 +85,7 @@ if ((EVET == 0)); then
         echo
         sonuk iptal "hiçbir şey değişmedi"
         echo
+
         exit 0
     }
 fi
