@@ -1,6 +1,6 @@
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-from albert       import *
+from albert       import Action, FallbackHandler, Item, PluginInstance, StandardItem, TriggerQueryHandler
 from time         import sleep
 from httpx        import Client
 from cloudscraper import CloudScraper
@@ -126,6 +126,7 @@ class Plugin(PluginInstance, TriggerQueryHandler):
         for icerik in icerikler.get("result", []):
             self.headers = icerik.get("headers")
             self.headers.update({"Referrer" : icerik.get("referer")})
+
             return self.oynat(icerik.get("url"))
 
     def oynat(self, url):

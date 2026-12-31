@@ -12,6 +12,7 @@ def modul_yukle():
     spec  = spec_from_file_location("hub2tea", MODUL_YOLU)
     modul = module_from_spec(spec)
     spec.loader.exec_module(modul)
+
     return modul
 
 

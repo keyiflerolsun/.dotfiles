@@ -90,6 +90,7 @@ def profil_guncelle(yol: str, mevcut: dict, hedef: dict, avatar_yol: str, avatar
             raise RuntimeError(f"profil güncelleme {yol}: {durum} {yanit}")
 
     avatar_esitle(avatar_yol, avatar_url, dene)
+
     return "profil" if degisti else "tamam"
 
 
@@ -230,6 +231,7 @@ def isle(depo: dict, dene: bool) -> tuple[str, str]:
                 raise RuntimeError(f"silme {durum} {veri}")
 
         ayna_kur(depo, sahip)
+
         return islem, ""
     except Exception as hata:
         return "hata", str(hata)
