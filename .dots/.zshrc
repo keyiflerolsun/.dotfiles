@@ -80,9 +80,21 @@ fi
 # Debian/Ubuntu'da bat'ın adı batcat
 export FZF_CTRL_T_OPTS="--preview '${commands[bat]:-${commands[batcat]:-bat}} --color=always --theme=Dracula --style=numbers --line-range=:300 {}' --preview-window=right:65%"
 export FZF_ALT_C_OPTS="--preview 'colorls --tree --sd --gs {} | head -100' --preview-window=right:65%"
-# ctrl-r: komutun tamamı altta; ctrl-y çalıştırmadan panoya alır (tmux içinde onun panosuyla, ssh'ta da çalışır)
+# ctrl-r: komutun tamamı altta; ctrl-y çalıştırmadan panoya alır (tmux, OSC 52 ya da eldeki araç)
+# Araç da uçbirim de yoksa execute sessiz kapanmaz, ileti görünür
+export pano_kopyala='
+m=$(cat)
+if [ -n "${TMUX-}" ] && printf %s "$m" | tmux load-buffer -w - 2>/dev/null; then exit 0; fi
+if command -v wl-copy >/dev/null 2>&1 && printf %s "$m" | wl-copy 2>/dev/null; then exit 0; fi
+if command -v xclip >/dev/null 2>&1 && printf %s "$m" | xclip -selection clipboard 2>/dev/null; then exit 0; fi
+if command -v xsel >/dev/null 2>&1 && printf %s "$m" | xsel --clipboard --input 2>/dev/null; then exit 0; fi
+if command -v termux-clipboard-set >/dev/null 2>&1 && printf %s "$m" | termux-clipboard-set 2>/dev/null; then exit 0; fi
+if printf "\033]52;c;%s\a" "$(printf %s "$m" | base64 | tr -d "\n")" 2>/dev/null >/dev/tty; then exit 0; fi
+echo "kopyalanamadı: pano aracı yok" >&2
+exit 1
+'
 export FZF_CTRL_R_OPTS="--preview 'printf %s {2..}' --preview-window down,5,wrap --preview-wrap-sign '↳ ' --header 'ctrl-y kopyala' \
-  --bind 'ctrl-y:execute-silent(printf %s {2..} | if [ -n \"\$TMUX\" ]; then tmux load-buffer -w -; else wl-copy; fi)+abort'"
+  --bind 'ctrl-y:execute(printf %s {2..} | sh -c \"\$pano_kopyala\")+abort'"
 # Tab tamamlama: tmux içinde imlecin yanında açılır pencere
 zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 zstyle ':fzf-tab:*' fzf-flags "--color=$FZF_COLORS"
