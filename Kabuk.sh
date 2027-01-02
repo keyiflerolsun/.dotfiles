@@ -43,7 +43,12 @@ ayar_dosyalari() {
 # ? Vim eklentileri (vim-plug, ~/.vimrc'deki liste)
 # * </dev/null: `curl | bash` koşusunda vim -es betiğin kalanını stdin'den komut diye okur, bash sonra "q: command not found" ile durur
 vim_eklentileri() {
-    vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' -c 'qa!' < /dev/null || true
+    # * qa! indirme düşse de 0 döner; eski eklenti dururken eksik kalanı cquit bildirir
+    if ! vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' \
+        -c 'if !exists("g:plugs") || len(filter(values(g:plugs), "!isdirectory(v:val.dir)")) | cquit | else | qa! | endif' < /dev/null \
+        || [[ ! -f ~/.vim/autoload/plug.vim ]]; then
+        uyar "Vim eklentileri kurulamadı; elle: vim +'PlugInstall --sync' +qa"
+    fi
 
     # * fzf: Debian/Ubuntu deposundaki sürüm eski (Ubuntu 24.04 0.44, Debian 13 0.60; tmux-oturum'un ctrl-g'si "unknown action: transform"
     #   verir); vim-plug'ın indirdiği güncel binary ~/.local/bin'den önce bulunur, PlugUpdate onu güncel tutar
