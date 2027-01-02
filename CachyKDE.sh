@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
+# * set -e yok: düşen komut KekikStil'de uyarı olur, kurulum sürer. pipefail borunun düşen ucunu gizlemez.
+set -o pipefail
+
 # ? Çıktı stili: depodaki kopya, tek başına ya da `curl | bash` ile koşulursa GitHub, internet yoksa ev dizinindeki kopya
 STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/KekikStil.sh" 2> /dev/null || curl -fsSL --connect-timeout 5 https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots/.local/lib/KekikStil.sh || cat ~/.local/lib/KekikStil.sh) \
     || {
@@ -116,7 +119,10 @@ temizlik() { rm -rf "$DOTS"; }
 # ? Dotfiles: .zshrc, tmux, vim, gdb, yazı tipleri (Nerd Font), mpv, easyeffects, Plasma paneli, Kekik teması
 # * /etc ev dizinine kopyalanmaz; NetworkManager bağlantıları makineye özgüdür, kopyalanmaz
 ayar_dosyalari() {
-    git clone --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$DOTS"
+    if ! git clone --depth 1 https://github.com/keyiflerolsun/.dotfiles.git "$DOTS"; then
+        echo "dotfiles deposu klonlanamadı; internet bağlantısını denetleyip betiği yeniden çalıştırın" >&2
+        exit 1
+    fi
     # * İçeriği değişen dosyaların eski hâli ev dizininde dotfiles-yedek-* altına alınır (KDE.sh'nin yedeği bu kopyadan sonra kalırdı)
     # * KDE ayarlarını KDE.sh yazar: burada kopyalansa kullanıcının ayarı birleştirilmeden ezilirdi
     eval "$(sed -n '/^AYAR=(/,/)$/p' "$DOTS/KDE.sh")"
