@@ -61,7 +61,7 @@ AYAR=(kdedefaults kdeglobals kwinrc kglobalshortcutsrc kcminputrc ksplashrc plas
     plasma-org.kde.plasma.desktop-appletsrc konsolerc yakuakerc dolphinrc kiorc Kvantum fontconfig
     krunnerrc ksmserverrc spectaclerc autostart/org.kde.yakuake.desktop)
 VERI=(color-schemes/Kekik.colors aurorae/themes/Kekik plasma/desktoptheme/Kekik plasma/look-and-feel/Kekik plasma/plasmoids
-    wallpapers/Kekik konsole konsole/Kekik.colorscheme yakuake/skins/Kekik icons/hicolor/scalable/apps/kekik.svg)
+    wallpapers/Kekik konsole konsole/Kekik.colorscheme yakuake/skins/Kekik icons/hicolor/scalable/apps/kekik.svg org.kde.syntax-highlighting/themes/Kekik.theme)
 
 # * Kekik daha önce kurulduysa kullanıcının yerleşimi korunur; PANEL=1 depodaki yerleşimi baştan kurar
 YERLESIM=(plasma-org.kde.plasma.desktop-appletsrc plasmashellrc)
