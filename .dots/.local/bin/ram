@@ -13,9 +13,12 @@ baslik "bellek" "$(hostname)"
 
 # ? Modüller (dmidecode)
 bolum "MODÜLLER"
-sudo -v
-tablo "YUVA:28" "BOYUT:8" "HIZ:12" "ÜRETİCİ:14" "PARÇA NO:24" "RANK:4"
-sudo dmidecode -t memory | awk '
+if ! command -v dmidecode > /dev/null 2>&1; then
+    uyari dmidecode "yüklü değil: sudo pacman -S dmidecode"
+else
+    sudo -v
+    tablo "YUVA:28" "BOYUT:8" "HIZ:12" "ÜRETİCİ:14" "PARÇA NO:24" "RANK:4"
+    sudo dmidecode -t memory | awk '
   BEGIN{OFS="|"; slot=""; size=""; cfgspd=""; vendor=""; part=""; rank=""}
   /^Memory Device/ {
     if (slot!="" || size!="" || cfgspd!="" || vendor!="" || part!="" || rank!="") {
@@ -38,14 +41,19 @@ sudo dmidecode -t memory | awk '
     }
   }
 ' | while IFS='|' read -r yuva boyut hiz uretici parca rank; do
-    [[ $boyut == boş ]] && renk=$SOLUK || renk=$YESIL
-    satir '' "$yuva" "$renk" "$boyut" "$MAVI" "${hiz:--}" "$SARI" "${uretici:--}" '' "${parca:--}" '' "${rank:--}"
-done
+        [[ $boyut == boş ]] && renk=$SOLUK || renk=$YESIL
+        satir '' "$yuva" "$renk" "$boyut" "$MAVI" "${hiz:--}" "$SARI" "${uretici:--}" '' "${parca:--}" '' "${rank:--}"
+    done
+fi
 
 # ? Yuvaların durumu (lshw)
 bolum "YUVALAR"
-tablo "YUVA:28" "DURUM:8" "BOYUT:8" "SAAT:16" "GENİŞLİK:8" "SERİ NO:16"
-sudo lshw -C memory 2> /dev/null | awk -v OFS='|' '
+if ! command -v lshw > /dev/null 2>&1; then
+    uyari lshw "yüklü değil: sudo pacman -S lshw"
+else
+    command -v dmidecode > /dev/null 2>&1 || sudo -v
+    tablo "YUVA:28" "DURUM:8" "BOYUT:8" "SAAT:16" "GENİŞLİK:8" "SERİ NO:16"
+    sudo lshw -C memory 2> /dev/null | awk -v OFS='|' '
   /^\s*\*-bank:/ {
     # önceki bankı yaz
     if (slot != "") {
@@ -93,9 +101,10 @@ sudo lshw -C memory 2> /dev/null | awk -v OFS='|' '
     }
   }
 ' | while IFS='|' read -r yuva durum boyut saat genislik seri; do
-    [[ $durum == boş ]] && renk=$SOLUK || renk=$YESIL
-    satir '' "$yuva" "$renk" "$durum" "$renk" "$boyut" "$MAVI" "$saat" '' "$genislik" "$SOLUK" "$seri"
-done
+        [[ $durum == boş ]] && renk=$SOLUK || renk=$YESIL
+        satir '' "$yuva" "$renk" "$durum" "$renk" "$boyut" "$MAVI" "$saat" '' "$genislik" "$SOLUK" "$seri"
+    done
+fi
 
 # ? Dizi özeti (inxi)
 bolum "ÖZET"
