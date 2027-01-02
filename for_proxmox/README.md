@@ -121,7 +121,6 @@ sudo env HAWSER_TOKEN="$(cat ~/.hawser_token)" bash for_proxmox/for_lxcs/hawser.
 ## 7. GitHub → Gitea mirror'ı (`for_lxcs/hub2tea.py`)
 
 GitHub'daki depolar Gitea'da pull mirror olarak durur; betik günde bir yeni depoyu ekler ve mirror'ların token'ını eşitler.
-`GITEA_FIRST_REPOS` ile belirtilen depolar Gitea-first olarak tutulur: GitHub'a tek yönlü push mirror kurulur, pull mirror yapılmaz.
 Ayar `/root/hub2tea.env` (600); anahtarlar betiğin başında.
 
 ```bash
