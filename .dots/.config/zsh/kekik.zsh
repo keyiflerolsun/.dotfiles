@@ -22,7 +22,7 @@ _kekik_kapsul() {
   _kekik_zemin=$1
 }
 
-# Dal, değişen dosya, uzaktan ileri ve geri: tek git çağrısı
+# Dal, kaydedilmemiş dosya (±), itilmemiş (↑) ve alınmamış (↓) commit: tek git çağrısı
 _kekik_git() {
   local cikti satir dal kimlik ileri geri degisen=0
   cikti=$(GIT_OPTIONAL_LOCKS=0 command git status --porcelain=v2 --branch --ignore-submodules=dirty 2>/dev/null) || return
@@ -38,7 +38,7 @@ _kekik_git() {
   [[ $dal == '(detached)' ]] && dal=${kimlik[1,7]}
   (( ${#dal} > 32 )) && dal=${dal[1,31]}…
   dal=$'\ue0a0'" ${dal//\%/%%}"
-  (( degisen )) && dal+=" ●$degisen"
+  (( degisen )) && dal+=" ±$degisen"
   (( ileri )) && dal+=" ↑$ileri"
   (( geri )) && dal+=" ↓$geri"
   (( degisen )) && _kekik_kapsul '#444444' '#ffb86c' $dal || _kekik_kapsul '#444444' '#50fa7b' $dal
