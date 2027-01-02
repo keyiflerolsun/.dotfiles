@@ -332,9 +332,9 @@ adim "Açık oturuma uygulama" canli_oturum
 bitti
 [[ -z $YEDEK ]] || bilgi yedek "${YEDEK/#"$HOME"/\~}"
 if ((KURULU && ! ${PANEL:-0})); then
-    bilgi panel "yerleşimin korundu; depodakini baştan kurmak için: PANEL=1 make kde"
+    bilgi panel "yerleşimin korundu; depodakini baştan kurmak için: PANEL=1 bash $(readlink -f "${BASH_SOURCE[0]}")"
 else
-    bilgi panel "$EKRAN ekrana kuruldu; sonradan ekran takılırsa: PANEL=1 make kde"
+    bilgi panel "$EKRAN ekrana kuruldu; sonradan ekran takılırsa: PANEL=1 bash $(readlink -f "${BASH_SOURCE[0]}")"
 fi
 ((GIRIS)) && bilgi "giriş ekranı" "kcmshell6 kcm_plasmalogin: Plasma ayarlarını uygula (renk, imleç, yazı tipi)"
 bilgi sırada "oturumu kapatıp aç: kısayollar ve imleç o zaman tam geçer"
