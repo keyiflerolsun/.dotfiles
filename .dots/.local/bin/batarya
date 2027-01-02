@@ -34,7 +34,8 @@ UPOUT="$(LC_ALL=C upower -i "$BAT_PATH")"
 
 # Sayıları çek ve süreleri hesapla (awk sadece sayısal iş yapar; nokta ondalık)
 read -r rate_w rem_h rem_m tot_h tot_m energy_now_wh energy_full_wh < <(
-    awk -F: '
+    # * upower nokta basar; Türkçe yerelde awk 29.917'i 29 okur, 60 dk da saate yazılmaz
+    LC_ALL=C awk -F: '
     function num(v){ gsub(/[ \tA-Za-z]/,"",v); gsub(/,/, ".", v); return v+0 }
     $1 ~ /^ *energy-rate/ { rate=num($2) }
     $1 ~ /^ *energy-full$/ { full=num($2) }
@@ -44,8 +45,8 @@ read -r rate_w rem_h rem_m tot_h tot_m energy_now_wh energy_full_wh < <(
       if (!rate || !full || !now) { print "0 0 0 0 0 0 0"; exit }
       rem = now  / rate
       tot = full / rate
-      rh = int(rem);  rm = int((rem-rh)*60 + 0.5)
-      th = int(tot);  tm = int((tot-th)*60 + 0.5)
+      rh = int(rem);  rm = int((rem-rh)*60 + 0.5); if (rm == 60) { rh++; rm = 0 }
+      th = int(tot);  tm = int((tot-th)*60 + 0.5); if (tm == 60) { th++; tm = 0 }
       printf "%.2f %d %d %d %d %.2f %.2f\n", rate, rh, rm, th, tm, now, full
     }
   ' <<< "$UPOUT"
