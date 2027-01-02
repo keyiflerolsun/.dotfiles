@@ -294,7 +294,7 @@
     <path
        d="M 470,277 H 325 v 12 h 145 z"
        fill="#242424"
-       opacity="0.75"
+       opacity="0.82"
        id="path66" />
   </g>
   <path
@@ -364,7 +364,7 @@
     <path
        d="M 470,276.92 H 325 v 12 h 145 z"
        fill="#1a1a1a"
-       opacity="0.75"
+       opacity="0.82"
        id="path90" />
   </g>
   <path
@@ -423,7 +423,7 @@
        transform="translate(385,94)"
        d="m 81,196 c 0,6.648 5.352,12 12,12 h 17 v -12 z"
        fill="#242424"
-       opacity="0.75"
+       opacity="0.82"
        id="path110" />
     <g
        transform="matrix(1,0,0,0.99932,165,-10.667)"
@@ -452,7 +452,7 @@
        transform="translate(0,90)"
        d="m 441,196 c 0,6.648 5.352,12 12,12 h 17 v -12 z"
        fill="#1a1a1a"
-       opacity="0.75"
+       opacity="0.82"
        id="path121" />
     <g
        transform="matrix(1,0,0,0.99932,140,-14.604)"
