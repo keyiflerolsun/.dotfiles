@@ -38,7 +38,10 @@ paketler() {
     paket_kur pkg install -y -- libgmp libmpc libmpfr
     paket_kur pkg install -y -- libjpeg-turbo libpng
     # * Hazır derlenmiş Python paketleri (Termux deposundan)
-    paket_kur pkg install -y -- python-numpy opencv-python python-cryptography
+    paket_kur pkg install -y -- python-numpy python-cryptography
+    # * OpenCV ana depoda değil, x11-repo deposunda
+    paket_kur pkg install -y -- x11-repo
+    paket_kur pkg install -y -- opencv-python
     # * Android köprüsü (termux-* komutları)
     paket_kur apt install -y -- termux-api
 }
@@ -62,13 +65,12 @@ kabuk_ortami() {
     chsh -s zsh
 }
 
-# ? Nerd Font (depodaki JetBrainsMono, Termux'un tek yazı tipi dosyası), Kekik paleti ve tuş satırı
+# ? Nerd Font (depodaki JetBrainsMono, Termux'un tek yazı tipi dosyası), Kekik paleti; tuş satırı Termux'un kendi varsayılanıdır
 gorunum() {
     local ham=https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots
     mkdir -p ~/.termux \
         && curl -fL "$ham/.local/share/fonts/JetBrainsMonoNerdFontMono-Regular.ttf" -o ~/.termux/font.ttf \
         && curl -fsSL "$ham/.termux/colors.properties" -o ~/.termux/colors.properties \
-        && curl -fsSL "$ham/.termux/termux.properties" -o ~/.termux/termux.properties \
         && termux-reload-settings
 }
 
@@ -77,8 +79,8 @@ adim "Güncelleme" guncelleme
 adim "Paketler" paketler
 adim "uv araçları ve colorls" uv_ve_colorls
 adim "Kabuk ortamı" kabuk_ortami
-adim "Yazı tipi, renkler ve tuşlar" gorunum
+adim "Yazı tipi ve renkler" gorunum
 bitti
 
-# ? Depolama izni en sonda: Android izin penceresi açar
-termux-setup-storage
+# ? Depolama izni en sonda: Android izin penceresi açar; klasör varsa izin verilmiştir, yeniden sormak hata döner
+[[ -d ~/storage ]] || termux-setup-storage
