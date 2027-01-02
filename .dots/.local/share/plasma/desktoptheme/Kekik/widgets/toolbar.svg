@@ -57,8 +57,8 @@
         stop-color:#eff0f1;
       }
       .ColorScheme-Highlight {
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }
       .ColorScheme-ViewText {
         color:#31363b;
@@ -73,8 +73,8 @@
         stop-color:#a1b7db;
       }
       .ColorScheme-ViewFocus{
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }
       .ColorScheme-ButtonText {
         color:#31363b;
@@ -89,8 +89,8 @@
         stop-color:#a1b7db;
       }
       .ColorScheme-ButtonFocus{
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }</style>
   </defs>
   <rect

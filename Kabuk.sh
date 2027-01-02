@@ -17,7 +17,7 @@ STIL=$(cat "$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/}")")/.dots/.local/lib/
 eval "$STIL"
 
 # Esitle.sh sunuculara aynı listeyi yazar ve onu bu satırdan okur
-DOTS=(.zshrc .tmux.conf .tmux.conf.local .vimrc .vim/doc/kisayol.txt .vim/plugin/stdheader.vim .local/lib/KekikStil.sh)
+DOTS=(.zshrc .config/zsh/kekik.zsh .tmux.conf .tmux.conf.local .vimrc .vim/colors/kekik.vim .vim/doc/kisayol.txt .vim/plugin/stdheader.vim .local/lib/KekikStil.sh)
 HAM=https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/.dots
 
 # ? Oh My Zsh (--unattended zsh açmaz, kabuğu değiştirmez) ve .zshrc'deki eklentilerden depoda gelmeyen üçü
@@ -61,14 +61,41 @@ dil_sunucusu() {
 }
 
 # ? Git
-# * Kimlik yalnız ad ve e-postanın ikisi de boşsa yazılır; biri varsa ötekini eklemek iki kişiyi karıştırırdı
-git_kimligi() {
-    if ! git config --global user.name > /dev/null && ! git config --global user.email > /dev/null; then
+# * Kimlik yalnız keyiflerolsun kullanıcısında ve ad ile e-postanın ikisi de boşsa yazılır; biri varsa ötekini eklemek iki kişiyi karıştırırdı
+git_ayari() {
+    if [[ $(id -un) == keyiflerolsun ]] && ! git config --global user.name > /dev/null && ! git config --global user.email > /dev/null; then
         git config --global user.name "keyiflerolsun"
         git config --global user.email "keyiflerolsun@gmail.com"
     fi
     git config --global init.defaultBranch master
-    git config --global credential.helper "cache --timeout=36000"
+    # * Kurulu kimlik yardımcısı kalır: ezilirse kayıtlı giriş kaybolur
+    git config --global credential.helper > /dev/null || git config --global credential.helper "cache --timeout=36000"
+    git config --global fetch.prune true
+    git config --global push.autoSetupRemote true
+    git config --global rerere.enabled true
+    # * zdiff3 git 2.35 ile geldi; eskisi bilmediği değerde birleştirmeyi durdurur
+    if [[ $(printf '2.35\n%s\n' "$(git version | awk '{print $3}')" | sort -V | head -n 1) == 2.35 ]]; then
+        git config --global merge.conflictStyle zdiff3
+    else
+        git config --global merge.conflictStyle diff3
+    fi
+    # * delta kurulu değilken pager yazılırsa git çıktı vermez
+    if command -v delta > /dev/null; then
+        git config --global core.pager delta
+        git config --global interactive.diffFilter "delta --color-only"
+        git config --global delta.navigate true
+        # * Kekik renkleri: değişen satırın yazısı düz açık renk, zemini koyu kırmızı ya da yeşil
+        git config --global delta.syntax-theme Dracula
+        git config --global delta.minus-style '#ebebeb #4a2b2e'
+        git config --global delta.minus-emph-style '#ffffff #7a3a3f'
+        git config --global delta.plus-style '#ebebeb #26402e'
+        git config --global delta.plus-emph-style '#ffffff #2f6b42'
+        git config --global delta.file-style 'bold #78aae6'
+        git config --global delta.file-decoration-style '#444444 ul'
+        git config --global delta.hunk-header-style "line-number syntax"
+        git config --global delta.hunk-header-line-number-style '#aaaaaa'
+        git config --global delta.hunk-header-decoration-style none
+    fi
 }
 
 kurulum "kekik kabuk" "zsh, tmux, Vim" 5
@@ -76,5 +103,6 @@ adim "Oh My Zsh ve eklentileri" zsh_ortami
 adim "zsh, tmux ve Vim ayarları" ayar_dosyalari
 adim "Vim eklentileri" vim_eklentileri
 adim "Python dil sunucusu" dil_sunucusu
-adim "Git" git_kimligi
+adim "Git" git_ayari
 bitti
+git config --global user.name > /dev/null || bilgi git "kimlik yazılmadı: git config --global user.name ve user.email"

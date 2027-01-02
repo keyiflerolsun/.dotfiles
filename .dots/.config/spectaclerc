@@ -1,0 +1,8 @@
+[Annotations]
+ellipseFillColor=255,0,0,0
+ellipseStrokeColor=170,255,0
+rectangleFillColor=255,0,0,0
+rectangleStrokeColor=255,0,0
+
+[General]
+rememberSelectionRect=Never

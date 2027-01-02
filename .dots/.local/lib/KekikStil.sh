@@ -183,6 +183,19 @@ uyar() {
     printf '%s\n' "$1" >> "$KEKIK_UYARILAR"
 }
 
+# paket_kur <kurucu> [argüman]... -- <paket>...: toplu kurulum düşerse paketler tek tek denenir; kurulamayan uyarı olur, kalanı kurulur
+paket_kur() {
+    local kurucu=() paket
+    while [[ $1 != -- ]]; do
+        kurucu+=("$1"); shift
+    done
+    shift
+    "${kurucu[@]}" "$@" && return
+    for paket in "$@"; do
+        "${kurucu[@]}" "$paket" || uyar "kurulamadı: $paket"
+    done
+}
+
 # bitti: süre, uyarılar ve günlüğün yeri
 bitti() {
     local n s=$((SECONDS - _BASLANGIC)) ozet

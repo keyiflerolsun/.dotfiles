@@ -86,8 +86,8 @@ light.color=#5a5a5a
 mid.light.color=#555555
 dark.color=#202020
 mid.color=#3c3c3c
-highlight.color=#3f67a5
-inactive.highlight.color=#3f67a599
+highlight.color=#345d92
+inactive.highlight.color=#345d9299
 text.color=#dedede
 inactive.text.color=#bfbfbf
 window.text.color=#dedede
@@ -98,8 +98,8 @@ tooltip.base.color=#333333
 tooltip.text.color=#dedede
 highlight.text.color=#ffffff
 inactive.highlight.text.color=#f5f5f5
-link.color=#8ba7d3
-link.visited.color=#304e7e
+link.color=#78aae6
+link.visited.color=#bd93f9
 progress.indicator.text.color=#ffffff
 
 [Hacks]

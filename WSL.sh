@@ -23,17 +23,17 @@ guncelleme() {
 paketler() {
     # ? Paketler
     # * Temel: ağ, git, kabuk
-    apt_ install wget curl git zsh htop
+    paket_kur apt_ install -- wget curl git zsh htop
     # * Kabuk araçları (Debian'da fdfind/batcat; .zshrc batcat'i tanır)
-    apt_ install fzf fd-find bat zoxide tmux jq ffmpeg
+    paket_kur apt_ install -- fzf fd-find bat git-delta zoxide tmux jq ffmpeg
     # * fastfetch Debian 13'te var, 12'de yok; neofetch Debian 13'te yok
-    apt_ install fastfetch || apt_ install neofetch
+    apt_ install fastfetch || paket_kur apt_ install -- neofetch
     # * Editörler (xclip/xsel: micro'nun pano desteği; clangd: vim'de C dil sunucusu)
-    apt_ install vim ripgrep clangd micro xclip xsel
+    paket_kur apt_ install -- vim ripgrep clangd micro xclip xsel
     # * Python (venv: vim dil sunucusu kurulumu için; tk: tkinter)
-    apt_ install python3-dev python3-venv python3-tk
-    # * Ruby ve derleyici (colorls için; libncurses5-dev Debian 13'te yok, colorls'a yalnız derleyici gerekir)
-    apt_ install ruby ruby-dev build-essential
+    paket_kur apt_ install -- python3-dev python3-venv python3-tk
+    # * Ruby ve derleyici (colorls için)
+    paket_kur apt_ install -- ruby ruby-dev build-essential
 
     # ? fd: Debian'daki fdfind adını fd olarak bağla
     mkdir -p ~/.local/bin && ln -sf /usr/bin/fdfind ~/.local/bin/fd

@@ -9,7 +9,7 @@ Depodaki kurulum betikleri (`CachyKDE.sh`, `Sunucu.sh`, `WSL.sh`, `Termux.sh`) b
 
 ```sh
 cp .dots/.vimrc ~/.vimrc
-cp -r .dots/.vim/doc .dots/.vim/plugin ~/.vim/
+cp -r .dots/.vim/colors .dots/.vim/doc .dots/.vim/plugin ~/.vim/
 vim -N -u ~/.vimrc -es -i NONE -c 'PlugInstall --sync' -c 'qa!'   # eklentiler (vim-plug ilk açılışta da kendisi iner)
 ```
 
@@ -20,7 +20,7 @@ Dil sunucusu isteğe bağlı: C için `clangd`, Python için açık bir `.py` do
 
 | Konu | Ne yapar |
 |---|---|
-| Görünüm | Dracula renkleri (tmux ile aynı), lightline durum satırı, satır numarası, tmux içinde 24 bit renk |
+| Görünüm | Dracula kod renkleri, Kekik zemini (`colors/kekik.vim`), lightline durum satırı, satır numarası, tmux içinde 24 bit renk |
 | Seçim | `v` ile başla, `v`'ye bastıkça kelime → tırnak içi → parantez içi → paragraf diye büyür, geri sil küçültür (vim-expand-region); fare de seçer |
 | Dosya | NERDTree ağacı (`Ctrl-n`), fzf ile dosya, metin (rg), bu dosyanın satırları, açık dosya ve geçmiş araması |
 | Git | Satır başında değişiklik işareti (gitgutter), `:Git` (fugitive), durum satırında dal |

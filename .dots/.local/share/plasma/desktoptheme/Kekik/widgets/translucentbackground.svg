@@ -209,7 +209,7 @@
         color:#eff0f1;
       }
       .ColorScheme-Highlight {
-        color:#6288c4;
+        color:#345d92;
       }
       .ColorScheme-ViewText {
         color:#31363b;
@@ -221,7 +221,7 @@
         color:#a1b7db;
       }
       .ColorScheme-ViewFocus{
-        color:#6288c4;
+        color:#345d92;
       }
       .ColorScheme-ButtonText {
         color:#31363b;
@@ -233,7 +233,7 @@
         color:#a1b7db;
       }
       .ColorScheme-ButtonFocus{
-        color:#6288c4;
+        color:#345d92;
       }</style>
     <style
        id="style28"
@@ -244,7 +244,7 @@
         color:#eff0f1;
       }
       .ColorScheme-Highlight {
-        color:#6288c4;
+        color:#345d92;
       }
       .ColorScheme-ViewText {
         color:#31363b;
@@ -256,7 +256,7 @@
         color:#a1b7db;
       }
       .ColorScheme-ViewFocus{
-        color:#6288c4;
+        color:#345d92;
       }
       .ColorScheme-ButtonText {
         color:#31363b;
@@ -268,7 +268,7 @@
         color:#a1b7db;
       }
       .ColorScheme-ButtonFocus{
-        color:#6288c4;
+        color:#345d92;
       }</style>
     <linearGradient
        y2="-35"

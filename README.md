@@ -2,13 +2,15 @@
 
 Kabuk, masaüstü ve sunucu ayarlarım; her makinede aynı.
 
+![Kekik masaüstü: Konsole, Dolphin, panel ve dock](.dots/.local/share/plasma/look-and-feel/Kekik/contents/previews/fullscreenpreview.jpg)
+
 ## Ne nerede
 
 | Yer | Ne |
 |---|---|
 | `Sunucu.sh`, `CachyKDE.sh`, `WSL.sh`, `Termux.sh` | Sisteme göre ilk kurulum |
 | `Kabuk.sh` | Yalnız zsh, tmux, Vim (kurulumlar da çağırır) |
-| `KDE.sh` | Yalnız Kekik KDE: tema, yazı tipi, panel, kısayollar |
+| `KDE.sh` | Yalnız Kekik KDE: tema, yazı tipi, panel, kısayollar; yeniden koşunca kendi ayarın kalır (`make kde-diff` önce gösterir) |
 | `Esitle.sh` | Kurulu sunucuları depoyla eşitler; burada ve sunucularda eklentileri ve uv'yi günceller |
 | [`.dots/`](.dots/README.md) | Ev dizinine giden ayarlar, betiklerin ortak çıktı stili (`.local/lib/KekikStil.sh`) |
 | [`for_proxmox/`](for_proxmox/README.md) | Proxmox rehberi ve node betikleri |

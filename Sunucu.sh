@@ -45,22 +45,21 @@ dil_ve_saat() {
 # ? Paketler
 paketler() {
     # * Temel: ağ, git, kabuk, dosya yöneticisi
-    apt_ install wget curl git zsh htop mc
+    paket_kur apt_ install -- wget curl git zsh htop mc
     # * Kabuk araçları (Ubuntu'da bat'ın adı batcat; .zshrc ikisini de tanır)
-    apt_ install jq ffmpeg fzf fd-find zoxide bat tmux tmuxinator
+    paket_kur apt_ install -- jq ffmpeg fzf fd-find zoxide bat git-delta tmux tmuxinator
     # * fastfetch Ubuntu 24.04 deposunda yok, oradaki sunucularda bu PPA'dan; Debian 13 deposunda var
     if [[ $ID == ubuntu ]]; then
         apt_ install software-properties-common
-        sudo add-apt-repository -y ppa:zhangsongcui3371/fastfetch
+        sudo add-apt-repository -y ppa:zhangsongcui3371/fastfetch || uyar "fastfetch PPA'sı eklenemedi"
     fi
-    apt_ install fastfetch
+    paket_kur apt_ install -- fastfetch
     # * Editörler (xclip/xsel: micro'nun pano desteği; clangd: vim'de C dil sunucusu)
-    apt_ install vim ripgrep clangd micro xclip xsel
+    paket_kur apt_ install -- vim ripgrep clangd micro xclip xsel
     # * Python (venv: vim dil sunucusu kurulumu için)
-    apt_ install python3-dev python3-venv
+    paket_kur apt_ install -- python3-dev python3-venv
     # * Ruby ve derleyici (colorls için)
-    # * libncurses5-dev Ubuntu 24.04 ve Debian 13'te yok (set -e betiği burada keserdi); colorls'a yalnız derleyici gerekir
-    apt_ install ruby ruby-dev build-essential
+    paket_kur apt_ install -- ruby ruby-dev build-essential
 
     # * fd: Debian/Ubuntu'daki fdfind adını fd olarak bağla
     mkdir -p ~/.local/bin && ln -sf /usr/bin/fdfind ~/.local/bin/fd
@@ -84,7 +83,7 @@ uv_ve_colorls() {
     # ~/.local/bin/uv tool install bpython
 
     # * Ruby: colorls
-    sudo gem install --no-document colorls
+    sudo gem install --no-document colorls || uyar "kurulamadı: colorls"
 }
 
 # ? Kabuk ortamı: Oh My Zsh, zsh/tmux/Vim dotfile'ları, Vim eklentileri, git (ortak betik)
@@ -311,6 +310,17 @@ son_kontroller() {
     sudo fail2ban-client status sshd || true
 }
 
+# ? Yeniden başlatma gerekiyor mu: paketler istedi ya da kurulu en yeni kernel çalışan değil (CT'de kernel kurulu olmaz)
+yeniden_baslatma() {
+    local yeni
+    yeni=$(find /boot -maxdepth 1 -name 'vmlinuz-*' | sort -V | tail -n 1)
+    if [[ -f /run/reboot-required || (-n $yeni && ${yeni#/boot/vmlinuz-} != "$(uname -r)") ]]; then
+        uyari "yeniden başlat" "gerekiyor: sudo reboot"
+    else
+        iyi "yeniden başlat" "gerekmiyor; zsh ve docker grubu yeni oturumda gelir"
+    fi
+}
+
 kurulum "kekik sunucu" "$PRETTY_NAME" 11
 sudo_ac
 adim "Sistem güncellemesi" guncelleme
@@ -325,7 +335,5 @@ adim "Otomatik güncelleme" otomatik_guncelleme
 adim "Fail2Ban" fail2ban_kur
 adim "Son kontroller" son_kontroller
 bitti
-bilgi tailscale "açılınca: sudo tailscale up --ssh"
-bilgi sırada "sunucu yeniden başlatılıyor"
-
-sudo reboot
+bilgi tailscale "sudo tailscale up --ssh"
+yeniden_baslatma
