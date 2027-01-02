@@ -59,7 +59,8 @@ tmux_conf_copy_to_os_clipboard=true
 
 # -- genel ------------------------------------------------------------------------
 
-set -g default-shell /bin/zsh
+# Termux'ta zsh /bin/zsh değildir; PATH'teki kullanılır
+if-shell 'p=$(command -v zsh); [ -n "$p" ] && tmux set -g default-shell "$p"' 'display -p ""'
 set -g mouse on
 # Vim'in ve ssh'taki uygulamaların OSC 52'si sistem panosuna geçsin (varsayılan external onu yok sayar)
 set -g set-clipboard on
