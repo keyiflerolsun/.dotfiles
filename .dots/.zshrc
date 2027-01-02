@@ -92,7 +92,8 @@ zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':fzf-tab:complete:(cd|z):*' fzf-preview 'ls -A --color=always $realpath'
 
 # * C
-alias valgrind="colorgrind --leak-check=full --show-leak-kinds=all"
+# colorgrind yalnız masaüstünde kurulu; yoksa valgrind'in kendi adı kalır
+(( $+commands[colorgrind] )) && alias valgrind="colorgrind --leak-check=full --show-leak-kinds=all"
 alias cc="cc -Wall -Wextra -Werror -std=c11 -pedantic -g -fsanitize=address,undefined"
 
 # * keyiflerolsun
