@@ -168,7 +168,6 @@ plugin=org.kde.plasma.volume
 
 [Containments][137][Applets][141][Applets][154][Configuration][General]
 migrated=true
-showPercentage=true
 
 [Containments][137][Applets][141][Applets][155]
 immutability=1
@@ -181,6 +180,9 @@ plugin=org.kde.plasma.bluetooth
 [Containments][137][Applets][141][Applets][224]
 immutability=1
 plugin=org.kde.plasma.battery
+
+[Containments][137][Applets][141][Applets][224][Configuration][General]
+showPercentage=true
 
 [Containments][137][Applets][141][General]
 extraItems=org.kde.kdeconnect,org.kde.plasma.bluetooth,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.notifications,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.dwellclicker
@@ -344,7 +346,6 @@ plugin=org.kde.plasma.volume
 
 [Containments][166][Applets][170][Applets][183][Configuration][General]
 migrated=true
-showPercentage=true
 
 [Containments][166][Applets][170][Applets][184]
 immutability=1
@@ -357,6 +358,9 @@ plugin=org.kde.plasma.bluetooth
 [Containments][166][Applets][170][Applets][223]
 immutability=1
 plugin=org.kde.plasma.battery
+
+[Containments][166][Applets][170][Applets][223][Configuration][General]
+showPercentage=true
 
 [Containments][166][Applets][170][General]
 extraItems=org.kde.kdeconnect,org.kde.plasma.bluetooth,org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.notifications,org.kde.plasma.keyboardindicator,org.kde.plasma.weather,org.kde.kscreen,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.dwellclicker
@@ -727,7 +731,7 @@ plugin=org.kde.windowtitle
 
 [Containments][98][Applets][134][Configuration][Appearance]
 altTxt=keyiflerolsun
-lengthKind=1
+lengthKind=2
 
 [Containments][98][Applets][134][Configuration][Behavior]
 filterByScreen=true

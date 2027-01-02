@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # Bu araç @keyiflerolsun tarafından | @KekikAkademi için yazılmıştır.
 
-# Eşitlik ve bayatlık kaydı: node'un ve çalışan CT'lerinin başarısız systemd birimleri, CT'lerin bekleyen güncellemesi ve
-# yeniden başlatma isteği, node'a dağıtılan yapılandırmanın md5 özetleri. Saatte bir journal'a tek satır JSON yazar
+# Eşitlik ve bayatlık kaydı: node'un ve çalışan CT'lerinin başarısız systemd birimleri ve durmuş zamanlayıcıları, CT'lerin bekleyen
+# güncellemesi ve yeniden başlatma isteği, node'a dağıtılan yapılandırmanın md5 özetleri. Saatte bir journal'a tek satır JSON yazar
 # (SyslogIdentifier=esitlik-iz); izleme paneli satırı node journal'ından okur, node'lar arası özet farkını kendisi bulur.
+# Dosya başına kısa özet de yazılır (dosya): node'lar birlikte geride kalınca birbirine eşit görünür, geride kalan ancak deponun
+# özetiyle karşılaştırılınca anlaşılır.
 #   esitlik-iz          kaydı stdout'a yazar (zamanlayıcıda journal'a gider)
-import glob, hashlib, json, subprocess
+from concurrent.futures import ThreadPoolExecutor
+import glob, hashlib, json, os, subprocess
 
 # Esitle.sh'in node'a dağıttıkları; özet node'lar arası karşılaştırma içindir, içerik kaydedilmez
 OZETLER = {
@@ -14,6 +17,26 @@ OZETLER = {
     "kesinti-izle" : ["/usr/local/sbin/kesinti-izle", "/etc/systemd/system/kesinti-izle.service", "/etc/systemd/system/kesinti-izle.timer"],
     "esitlik-iz"   : ["/usr/local/sbin/esitlik-iz", "/etc/systemd/system/esitlik-iz.service", "/etc/systemd/system/esitlik-iz.timer"],
 }
+# Kabuk.sh'taki DOTS ile aynı liste (tests/esitlik_iz_test.py)
+KABUK   = [
+    ".zshrc",
+    ".config/zsh/kekik.zsh",
+    ".tmux.conf",
+    ".tmux.conf.local",
+    ".vimrc",
+    ".vim/colors/kekik.vim",
+    ".vim/doc/kisayol.txt",
+    ".vim/plugin/stdheader.vim",
+    ".local/lib/KekikStil.sh",
+]
+# CT'ye yazılan systemd ekleri; node'daki kopya şablon yenileme için durur
+EKLER   = "/root/pve/systemd"
+
+
+# Açılışta başlaması gereken zamanlayıcıların durumu; birim başına alan satırları, arada boş satır. Liste etkin bağlardan okunur:
+# `systemctl list-unit-files` bütün birimleri tarar, yavaş CT'de 3,9 sn sürer (bağlar 0,03 sn, liste aynı)
+ZAMANLAYICI = """set -- $(ls -d /etc/systemd/system/*.wants/*.timer 2>/dev/null | sed 's|.*/||' | sort -u)
+[ $# -eq 0 ] || systemctl show "$@" -p Id -p LoadState -p SubState -p ConditionResult -p ConditionTimestampMonotonic"""
 
 
 def komut(*args, sure=60):
@@ -29,14 +52,28 @@ def basarisiz(cikti):
     return [b for b in (s.split()[0] for s in cikti.splitlines() if s.strip()) if not (b.startswith("session-") and b.endswith(".scope"))]
 
 
-def ozet(yollar):
+def durmus(cikti):
+    """Kurulu ama beklemeyen zamanlayıcılar: durdurulan ya da takılan (elapsed) iş koşmaz, hata da vermez. Koşulu sağlanmadığı için
+    başlamayan (CT'de fstrim) sayılmaz; koşulu hiç sınanmamış olan başlatılmamıştır, sayılır. Paketi kaldırılmış
+    birimin kalan bağı (not-found) ve maskeli birim sayılmaz.
+    Başarısız olanı basarisiz verir."""
+    bulunan = []
+    for blok in cikti.strip().split("\n\n"):
+        b = dict(s.split("=", 1) for s in blok.splitlines() if "=" in s)
+        kosulsuz = b.get("ConditionResult") == "no" and b.get("ConditionTimestampMonotonic") != "0"
+        if b.get("LoadState") == "loaded" and b.get("SubState") not in ("waiting", "running", "failed") and not kosulsuz:
+            bulunan.append(b["Id"])
+    return bulunan
+
+
+def ozet(yollar, adsiz=False):
     h = hashlib.md5()
     for kok in yollar:
         dosyalar = sorted(glob.glob(f"{kok}/**", recursive=True)) or [kok]
         for yol in dosyalar:
             try:
                 with open(yol, "rb") as f:
-                    h.update(yol.encode() + b"\0" + f.read())
+                    h.update(f.read() if adsiz else yol.encode() + b"\0" + f.read())
             except (IsADirectoryError, FileNotFoundError):
                 pass
     return h.hexdigest()
@@ -44,23 +81,60 @@ def ozet(yollar):
 
 # CT başına tek çağrı: pct exec her seferinde ~3 sn Perl açılışı ister, lxc-attach doğrudan girer. Ubuntu'nun kademeli
 # (phasing) ertelediği paketler `Inst` satırı vermez: yalnız kurulabilecek güncelleme sayılır
+# Oh My Zsh kurulmamış ev bilerek sadedir, okunmaz. Olmayan dosya "-" ile gelir
+EV_SORGU = """for ev in /root /home/*; do
+    [ -d "$ev/.oh-my-zsh" ] && cd "$ev" || continue
+    for f in %s; do echo "$(md5sum "$f" 2>/dev/null || echo -) $ev $f"; done
+done""" % " ".join(KABUK)
 CT_SORGU = """systemctl --failed --no-legend --plain
 echo ---
+%s
+echo ---
 apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | grep -c '^Inst '
-test -f /var/run/reboot-required && echo 1 || echo 0"""
+test -f /var/run/reboot-required && echo 1 || echo 0
+echo ---
+%s
+if [ -d /etc/docker ] || [ -d /etc/fail2ban ]; then
+    cd /etc/systemd/system && for f in %s; do echo "$(md5sum "$f" 2>/dev/null || echo -) ek $f"; done
+fi"""
+
+
+def dosyalar(cikti):
+    """{"/root": {dosya: özet}, "ek": {...}}; satır `<md5> [ad] <ev> <dosya>` ya da olmayan dosyada `- <ev> <dosya>`."""
+    sonuc = {}
+    for satir in cikti.splitlines():
+        parca = satir.split()
+        if len(parca) >= 3:
+            sonuc.setdefault(parca[-2], {})[parca[-1]] = parca[0][:8]
+    return sonuc
 
 
 def ct(vmid):
-    birim, _, sayilar = komut("lxc-attach", "-n", vmid, "--clear-env", "--", "sh", "-c", CT_SORGU).partition("---\n")
-    bekleyen, yeniden = (sayilar.split() + ["0", "0"])[:2]
-    return {"birim" : basarisiz(birim), "bekleyen" : int(bekleyen), "yeniden" : yeniden == "1"}
+    ekler    = " ".join(os.path.relpath(yol, EKLER) for yol in sorted(glob.glob(f"{EKLER}/*/*.conf")))
+    sorgu    = CT_SORGU % (ZAMANLAYICI, EV_SORGU, ekler)
+    birim, zamanlayici, sayilar, dosya = (komut("lxc-attach", "-n", vmid, "--clear-env", "--", "sh", "-c", sorgu).split("---\n") + ["", "", "", ""])[:4]
+    bekleyen, yeniden     = (sayilar.split() + ["0", "0"])[:2]
+    return {"birim" : basarisiz(birim) + durmus(zamanlayici), "bekleyen" : int(bekleyen), "yeniden" : yeniden == "1", "dosya" : dosyalar(dosya)}
 
 
-calisan = komut("lxc-ls", "--running", "-1").split()
-kayit   = {
-    "v"     : 1,
-    "birim" : basarisiz(komut("systemctl", "--failed", "--no-legend", "--plain")),
-    "ct"    : {vmid : ct(vmid) for vmid in calisan},
-    "ozet"  : {**{ad : ozet(yollar) for ad, yollar in OZETLER.items()}, "crontab" : hashlib.md5(komut("crontab", "-l").encode()).hexdigest()},
-}
-print(json.dumps(kayit, separators=(",", ":")), flush=True)
+def node_dosyalari():
+    yollar = {yol for kokler in OZETLER.values() for kok in kokler for yol in (glob.glob(f"{kok}/**", recursive=True) or [kok]) if os.path.isfile(yol)}
+    return {"node" : {yol : ozet([yol], adsiz=True)[:8] for yol in sorted(yollar)}}
+
+
+def kayit():
+    calisan = komut("lxc-ls", "--running", "-1").split()
+    # Birlikte: sırayla okununca node başına süre CT sayısıyla uzuyordu
+    with ThreadPoolExecutor(max_workers=4) as havuz:
+        ctler = dict(zip(calisan, havuz.map(ct, calisan)))
+    return {
+        "v"     : 1,
+        "birim" : basarisiz(komut("systemctl", "--failed", "--no-legend", "--plain")) + durmus(komut("sh", "-c", ZAMANLAYICI)),
+        "ct"    : ctler,
+        "ozet"  : {**{ad : ozet(yollar) for ad, yollar in OZETLER.items()}, "crontab" : hashlib.md5(komut("crontab", "-l").encode()).hexdigest()},
+        "dosya" : {**dosyalar(komut("sh", "-c", EV_SORGU)), **node_dosyalari()},
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(kayit(), separators=(",", ":")), flush=True)

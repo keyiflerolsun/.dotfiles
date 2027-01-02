@@ -8,8 +8,10 @@
 #   kesinti-izle           bir yoklama (zamanlayıcı)
 #   kesinti-izle --kuru    karar verir, kapatmaz
 #   kesinti-izle --sina    karar mantığının denetimi
+# Satırın sonundaki `watt`, önceki yoklamadan beri ortalama güçtür (izleme paneli okur); karara girmez.
 # Ayar /etc/kesinti-izle.conf (600, root): ROUTER, KULLANICI, PAROLA, HEDEFLER (boşlukla MAC), SURE.
-import hashlib, http.cookiejar, json, socket, subprocess, sys, urllib.error, urllib.request
+from pathlib import Path
+import hashlib, http.cookiejar, json, socket, subprocess, sys, time, urllib.error, urllib.request
 
 AYAR  = "/etc/kesinti-izle.conf"
 DURUM = "/run/kesinti-izle.json"  # tmpfs: her açılışta sıfırdan sayılır
@@ -25,6 +27,23 @@ def ayar_oku(yol=AYAR):
                 a[k.strip()] = v.strip().strip('"').strip("'")
     a["HEDEFLER"] = [m.lower() for m in a.get("HEDEFLER", "").split()]
     return a
+
+
+# Anakartın enerji sayacı (psys), o yoksa işlemcininki (package-0): sayaç mikrojul, tavanında sıfırdan başlar. Okunamazsa None
+def enerji(kok="/sys/class/powercap"):
+    try:
+        alanlar = {(d / "name").read_text().strip() : d for d in sorted(Path(kok).glob("intel-rapl:?"))}
+        d       = alanlar.get("psys") or alanlar["package-0"]
+        return {"an" : time.monotonic(), "uj" : int((d / "energy_uj").read_text()), "tavan" : int((d / "max_energy_range_uj").read_text())}
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+# Ortalama watt; ilk yoklamada ve sayaç okunamayınca None
+def guc(once, simdi):
+    if not once or not simdi or simdi["an"] - once["an"] < 1:
+        return None
+    return round((simdi["uj"] - once["uj"]) % simdi["tavan"] / (simdi["an"] - once["an"]) / 1e6, 1)
 
 
 # Keenetic NDM kimlik doğrulaması: /auth 401 ile realm ve challenge verir; parola md5(kullanıcı:realm:parola), yanıt sha256(challenge+md5)
@@ -78,6 +97,10 @@ def sina():
     s, e = karar(2, [False, False], False, 3); assert (s, e) == (2, None)        # router yok: karar yok
     assert acik_mi({"active": True, "last-seen": 12}) and not acik_mi({"active": True, "last-seen": 600})
     assert not acik_mi({"active": False, "last-seen": 5}) and not acik_mi({})
+    once = {"an" : 100.0, "uj" : 9 * 10**9, "tavan" : 10**10}
+    assert guc(once, {"an" : 160.0, "uj" : 2 * 10**8, "tavan" : 10**10}) == 20.0  # sayaç başa döndü
+    assert guc(None, once) is None and guc(once, None) is None and guc(once, once) is None
+    assert enerji("/yok") is None
     print("tamam")
 
 
@@ -97,9 +120,11 @@ def main():
     except Exception as e:
         hedefler_acik, router_var = [], False
         print(f"router'a ulaşılamadı, karar yok: {e}", file=sys.stderr)
+    olcum        = enerji()
+    watt         = guc(d.get("enerji"), olcum)
     sayac, eylem = karar(d["sayac"], hedefler_acik, router_var, sinir)
     ad = socket.gethostname()
-    print(f"hedefler={hedefler_acik} router={router_var} sayaç={sayac}/{sinir} eylem={eylem}")
+    print(f"hedefler={hedefler_acik} router={router_var} sayaç={sayac}/{sinir} eylem={eylem}" + (f" watt={watt}" if watt is not None else ""))
     if kuru:
         return
     if eylem == "basladi":
@@ -111,7 +136,7 @@ def main():
         json.dump({"sayac": 0}, open(DURUM, "w"))
         subprocess.run(["shutdown", "-h", "now", "elektrik kesintisi (kesinti-izle)"], check=False)
         return
-    json.dump({"sayac": sayac}, open(DURUM, "w"))
+    json.dump({"sayac": sayac, "enerji": olcum}, open(DURUM, "w"))
 
 
 if __name__ == "__main__":

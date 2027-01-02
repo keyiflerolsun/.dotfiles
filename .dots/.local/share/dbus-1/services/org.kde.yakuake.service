@@ -1,0 +1,4 @@
+# Menüden ve kısayoldan açılış; ortam değişkeninin nedeni autostart/org.kde.yakuake.desktop'ta
+[D-BUS Service]
+Name=org.kde.yakuake
+Exec=/usr/bin/env QT_WAYLAND_DISABLED_INTERFACES=xdg_session_manager_v1 /usr/bin/yakuake

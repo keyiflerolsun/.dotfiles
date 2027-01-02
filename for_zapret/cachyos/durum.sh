@@ -27,9 +27,16 @@ fi
 # * Türkiye'de engelli siteler: açılıyorsa DPI aşılıyor
 bolum "ERİŞİM"
 dene() {
-    local sonuc
-    sonuc=$(curl "$1" -o /dev/null -sS -w '%{http_code} · %{time_total}s' --max-time 6 "$2" 2>&1)
-    [[ $sonuc =~ ^[234] ]] && iyi "$3" "$sonuc" || kotu "$3" "$sonuc"
+    local ham kod sure
+    # * -sS İngilizce curl metnini ekrana taşır; düşüşte kısa Türkçe, sürede virgül ve sn
+    if ! ham=$(curl "$1" -o /dev/null -s -w '%{http_code} %{time_total}' --max-time 6 "$2" 2> /dev/null); then
+        kotu "$3" "erişilemedi"
+        return
+    fi
+    kod=${ham%% *}
+    sure=$(LC_ALL=C awk -v t="${ham#* }" 'BEGIN { printf "%.1f", t + 0 }')
+    sure=${sure/./,}
+    [[ $kod =~ ^[234] ]] && iyi "$3" "$kod · $sure sn" || kotu "$3" "$kod · $sure sn"
 }
 dene -4 https://discord.com "Discord"
 dene -4 https://www.roblox.com "Roblox"

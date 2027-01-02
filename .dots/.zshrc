@@ -15,7 +15,7 @@ export PATH=$PATH:$ANDROID_HOME/emulator
 
 export ZSH="$HOME/.oh-my-zsh"
 
-ZSH_THEME="agnoster"
+ZSH_THEME="" # istem aşağıda, Oh My Zsh'tan sonra
 
 plugins=(
   fzf
@@ -34,6 +34,7 @@ plugins=(
 )
 
 source $ZSH/oh-my-zsh.sh
+[[ -r ~/.config/zsh/kekik.zsh ]] && source ~/.config/zsh/kekik.zsh
 
 # * Geçmiş: oh-my-zsh varsayılanı SAVEHIST=10000. HISTSIZE daha büyük: dolunca önce yinelenenler silinir (hist_expire_dups_first)
 HISTSIZE=120000
@@ -41,7 +42,7 @@ SAVEHIST=100000
 
 #--------------------------------------------------------------------------------------#
 # * http://patorjk.com/software/taag/#p=display&f=Stop&t=Kekik%20Akademi
-if [ -z "$TMUX" ]; then
+if [ -z "$TMUX" ] && (( COLUMNS >= 84 )); then  # dar ekranda satırlar kırılır
   clear
   echo "\n"
   echo "\t\t\e[38;2;80;250;123m _    _      _     _ _               _              _             _ "
@@ -79,9 +80,9 @@ fi
 # Debian/Ubuntu'da bat'ın adı batcat
 export FZF_CTRL_T_OPTS="--preview '${commands[bat]:-${commands[batcat]:-bat}} --color=always --theme=Dracula --style=numbers --line-range=:300 {}' --preview-window=right:65%"
 export FZF_ALT_C_OPTS="--preview 'colorls --tree --sd --gs {} | head -100' --preview-window=right:65%"
-# ctrl-r: komutun tamamı altta; ctrl-y çalıştırmadan panoya alır (tmux içinde onun panosuyla, ssh'ta da çalışır)
-export FZF_CTRL_R_OPTS="--preview 'printf %s {2..}' --preview-window down,5,wrap --preview-wrap-sign '↳ ' --header 'ctrl-y kopyala' \
-  --bind 'ctrl-y:execute-silent(printf %s {2..} | if [ -n \"\$TMUX\" ]; then tmux load-buffer -w -; else wl-copy; fi)+abort'"
+# ctrl-r: komutun tamamı altta; ctrl-y çalıştırmadan panoya alır (tmux'un panosu, masaüstünün panosu ya da terminalin kendisi: OSC 52)
+export FZF_CTRL_R_OPTS="--preview 'printf %s {2..}' --preview-window down,5,wrap --preview-wrap-sign ' ' --header 'ctrl-y kopyala' \
+  --bind 'ctrl-y:execute-silent(printf %s {2..} | if [ -n \"\$TMUX\" ]; then tmux load-buffer -w -; elif [ -n \"\$WAYLAND_DISPLAY\" ]; then wl-copy; else printf \"\\033]52;c;%s\\a\" \"\$(base64 | tr -d \"\\n\")\" > /dev/tty; fi)+abort'"
 # Tab tamamlama: tmux içinde imlecin yanında açılır pencere
 zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 zstyle ':fzf-tab:*' fzf-flags "--color=$FZF_COLORS"
@@ -91,33 +92,22 @@ zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':fzf-tab:complete:(cd|z):*' fzf-preview 'ls -A --color=always $realpath'
 
 # * C
-alias valgrind="colorgrind --leak-check=full --show-leak-kinds=all"
+# colorgrind yalnız masaüstünde kurulu; yoksa valgrind'in kendi adı kalır
+(( $+commands[colorgrind] )) && alias valgrind="colorgrind --leak-check=full --show-leak-kinds=all"
 alias cc="cc -Wall -Wextra -Werror -std=c11 -pedantic -g -fsanitize=address,undefined"
 
 # * keyiflerolsun
 alias p="python3"
 alias c="clear"
-json() { jq . "$@"; }
-ara() { find / -type f -name "$1" -print 2>/dev/null; }
-md2pdf() { pandoc -o "${1%.*}.pdf" --template eisvogel --listings --pdf-engine=xelatex --toc "$1"; }
-sar() { tar -cf - --no-same-owner "${1%/}" | pv -s "$(du -sb "$1" | cut -f1)" > "${1%/}.tar"; }
 # Arşiv açmak: extract eklentisi (x dosya.tar.zst)
 
-# alias ipv4="nmcli device show | grep IP4.ADDRESS | head -1 | awk '{print $2}' | rev | cut -c 4- | rev"
-alias ipv4="nmcli device show | awk '/IP4.ADDRESS/{print \$2}' | cut -d'/' -f1 | head -1"
-
-# alias ipv6="nmcli device show | grep IP6.ADDRESS | head -1 | awk '{print $2}' | rev | cut -c 4- | rev"
-alias ipv6="nmcli device show | awk '/IP6.ADDRESS/{print \$2}' | cut -d'/' -f1 | head -1"
-
-alias batarya="bash ~/battery-eta.sh"
-alias ram="bash ~/check-ram.sh"
+# Dışarı çıkan bağlantının adresi
+alias ipv4="ip -4 route get 1.1.1.1 | sed -n 's/.* src \\([^ ]*\\).*/\\1/p'"
+alias ipv6="ip -6 route get 2606:4700:4700::1111 | sed -n 's/.* src \\([^ ]*\\).*/\\1/p'"
 
 # * youtube-dl
 alias yt='uvx yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio" --merge-output-format mp4'
 alias mp3="uvx yt-dlp -x --embed-thumbnail --audio-format mp3"
-
-# * mkv2mp4
-mkv2mp4() { ffmpeg -v quiet -stats -i "$1" -c copy -c:a aac -movflags +faststart "${1%.*}.mp4"; }
 
 # * GPG_KEY
 export GPG_TTY=$(tty)

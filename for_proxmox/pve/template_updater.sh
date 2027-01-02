@@ -172,7 +172,7 @@ lxc_yenile() {
 
     local kur_dosya
     kur_dosya=$(mktemp)
-    curl -4 -fsSL "$DOT_RAW/Sunucu.sh" | sed '/^sudo reboot$/d' > "$kur_dosya"
+    curl -4 -fsSL "$DOT_RAW/Sunucu.sh" > "$kur_dosya"
     pct push "$tmp" "$kur_dosya" /root/kurulum.sh >> "$LOG_FILE" 2>&1
     rm -f "$kur_dosya"
     pct exec "$tmp" -- env HOME=/root bash /root/kurulum.sh < /dev/null >> "$LOG_FILE" 2>&1 &
@@ -271,7 +271,7 @@ systemctl daemon-reload
 apt-get -o DPkg::Lock::Timeout=120 update
 apt-get -o DPkg::Lock::Timeout=120 -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
 apt-get -o DPkg::Lock::Timeout=120 -y autoremove --purge
-curl -4 -fsSL "$DOT_RAW/Sunucu.sh" | sed '/^sudo reboot$/d' > /root/kurulum.sh
+curl -4 -fsSL "$DOT_RAW/Sunucu.sh" > /root/kurulum.sh
 bash /root/kurulum.sh < /dev/null
 rm -f /root/kurulum.sh
 if docker container inspect cloudflared > /dev/null 2>&1; then

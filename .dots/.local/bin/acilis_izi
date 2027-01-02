@@ -26,6 +26,8 @@ import argparse, hashlib, io, json, os, re, shutil, socket, subprocess, sys, tar
 TABAN_DOSYA = Path("/var/lib/acilis-izi/boot.sha256")
 KOMUT       = "sudo ~/.local/bin/acilis_izi"  # sudo'nun secure_path'i ~/.local/bin'i görmez: tam yol
 RENKLI      = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+# Terminalde KekikStil.sh'ın simgeleri, dosyada düz karşılıkları
+IYI, KOTU, UYARI, ATLANDI = ("\uf00c", "\uf00d", "\uf071", "\uf064") if RENKLI else ("✓", "✗", "⚠", "↷")
 
 
 def renk(kod):
@@ -670,19 +672,19 @@ def main():
             print(SOLUK("  " + duz))
         sorun, uyari, atlanan = boot_dogrula()
         for x in atlanan:
-            print(SARI("   ↷ atlandı: ") + x)
+            print(SARI(f"   {ATLANDI} atlandı: ") + x)
         for x in uyari[:15]:
-            print(SARI("   ⚠ ") + x)
+            print(SARI(f"   {UYARI} ") + x)
         if len(uyari) > 15:
-            print(SARI(f"   ⚠ … {len(uyari) - 15} uyarı daha"))
+            print(SARI(f"   {UYARI} … {len(uyari) - 15} uyarı daha"))
         if sorun:
             print(KIRMIZI("  Taban KAYDEDİLMEDİ, /boot temiz değil:"))
             for x in sorun:
-                print(KIRMIZI("   ✗ ") + x)
+                print(KIRMIZI(f"   {KOTU} ") + x)
             print(SOLUK("  Hiçbir dosya değiştirilmedi. Çekirdek ya da initramfs güncellemesi yarım kaldıysa onu tamamlayıp yeniden dene;"))
             print(SOLUK("  açıklaması yoksa cihaza güvenme: parolayı bu cihazda girme, yerinde ya da canlı USB'den incele."))
             sys.exit(1)
-        print(YESIL("  ✓ /boot " + ("şifreli diskteki" if sifreli else "kökteki") + " asıllarıyla tutarlı (hiçbir dosya değiştirilmedi)")
+        print(YESIL(f"  {IYI} /boot " + ("şifreli diskteki" if sifreli else "kökteki") + " asıllarıyla tutarlı (hiçbir dosya değiştirilmedi)")
               + (SARI(f" · {len(atlanan)} adım atlandı") if atlanan else ""))
         TABAN_DOSYA.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         iz = boot_izi()
@@ -777,7 +779,7 @@ def main():
         print(SOLUK("  │ ") + f"{ad:<15}" + deger + " " * (gen - 16 - gorunen(deger)) + SOLUK("│"))
     print(SOLUK("  ╰" + "─" * gen + "╯"))
     for u in uyarilar:
-        print(SARI("  ⚠ " + u))
+        print(SARI(f"  {UYARI} {u}"))
 
     tablo(
         "1 · Açılışlar",
@@ -823,7 +825,7 @@ def main():
     elif not TABAN_DOSYA.exists():
         tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], [], bos="taban yok · kapatmadan önce: " + KOMUT + " --taban")
     else:
-        tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], iz_satirlar, bos="tabanla birebir aynı ✓")
+        tablo("3 · /boot bütünlüğü", ["Durum", "Değişti", "Dosya"], iz_satirlar, bos=f"tabanla birebir aynı {IYI}")
         if iz_satirlar:
             gunce = next((x for x in ("/var/log/apt/history.log", "/var/log/pacman.log") if os.path.exists(x)), "paket günlüğü")
             print(SOLUK(f"  Bu arada çekirdek/initramfs ya da önyükleyici güncellendiyse beklenen budur ({gunce}); değilse ciddiye al."))

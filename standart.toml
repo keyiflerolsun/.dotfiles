@@ -1,0 +1,8 @@
+# Kod standardının proje ayarı (Kekik.standart).
+
+[[project]]
+
+[project.own_client]
+"for_proxmox/for_lxcs/adguard_soc.py"                        = "Kekik'siz makinede koşar"
+"for_proxmox/for_lxcs/hub2tea.py"                            = "Kekik'siz makinede koşar"
+".dots/.local/share/albert/python/plugins/RecTV/__init__.py" = "albert'in kendi Python'unda koşar"

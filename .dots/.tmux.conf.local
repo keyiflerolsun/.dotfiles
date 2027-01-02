@@ -5,7 +5,9 @@
 # -- görünüm ----------------------------------------------------------------------
 # Renkler (Kekik): zemin #242424, yüzey #333333 #444444, soluk #8a8a8a, yazı #ebebeb,
 # vurgu mavisi #78aae6, ikincil gri #aaaaaa, etkin pencere turuncu #ffb86c, yeşil #50fa7b, kırmızı #ff5555, sarı #f1fa8c
-tmux_conf_24b_colour=auto
+tmux_conf_24b_colour=true
+# ssh COLORTERM taşımaz: bölmedeki programlar tam rengi buradan öğrenir
+set-environment -g COLORTERM truecolor
 tmux_conf_theme=disabled
 
 set -g status-position bottom
@@ -26,9 +28,9 @@ set -g window-status-bell-style default
 set -g status-left "#[fg=#242424,bg=#{?client_prefix,#ff5555,#50fa7b}]  #[fg=#{?client_prefix,#ff5555,#50fa7b},bg=#333333]#[fg=#ebebeb,bg=#333333] #S #[fg=#333333,bg=default] "
 
 # Pencereler: solda ad, sağda numara; etkin olan turuncu dolgulu, ötekilerin numarası mavi.
-# Ajan işareti: bölme başına bir nokta, bölme sırasıyla (@agent_state'i agent_panes yazar, status-right'tan her yenilemede):
-# yeşil çalışıyor, sarı boşta, kırmızı "!" onay bekliyor. Zil de kırmızı "!"
-set -g @window_mark "#{?window_bell_flag,#[fg=#ff5555] !,}#{P:#{?#{==:#{@agent_state},waiting},#[fg=#ff5555] !,#{?#{==:#{@agent_state},busy},#[fg=#50fa7b] ●,#{?#{==:#{@agent_state},idle},#[fg=#f1fa8c] ●,}}}}"
+# Ajan işareti: bölme başına bir simge, bölme sırasıyla (@agent_state'i agent_panes yazar, status-right'tan her yenilemede):
+# yeşil çark çalışıyor, sarı onay imi hazır, kırmızı zil onayını bekliyor. Bölmede zil çalınca da kırmızı zil
+set -g @window_mark "#{?window_bell_flag,#[fg=#ff5555] ,}#{P:#{?#{==:#{@agent_state},waiting},#[fg=#ff5555] ,#{?#{==:#{@agent_state},busy},#[fg=#50fa7b] ,#{?#{==:#{@agent_state},idle},#[fg=#f1fa8c] ,}}}}"
 set -g window-status-format "#[fg=#333333]#[fg=#8a8a8a,bg=#333333]#W#{E:@window_mark} #[fg=#78aae6,bg=#444444] #I#[fg=#444444,bg=default] "
 set -g window-status-current-format "#[fg=#444444]#[fg=#ffb86c,bg=#444444,bold]#W#{?window_zoomed_flag, ,}#{E:@window_mark} #[fg=#242424,bg=#ffb86c] #I#[fg=#ffb86c,bg=default,nobold] "
 
@@ -59,7 +61,8 @@ tmux_conf_copy_to_os_clipboard=true
 
 # -- genel ------------------------------------------------------------------------
 
-set -g default-shell /bin/zsh
+# Termux'ta zsh /bin/zsh değildir; PATH'teki kullanılır
+run-shell 'p=$(command -v zsh) && tmux set -g default-shell "$p" || true'
 set -g mouse on
 # Vim'in ve ssh'taki uygulamaların OSC 52'si sistem panosuna geçsin (varsayılan external onu yok sayar)
 set -g set-clipboard on

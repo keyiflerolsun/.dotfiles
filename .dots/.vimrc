@@ -47,8 +47,8 @@ autocmd vimrc VimEnter * if len(filter(values(g:plugs), '!isdirectory(v:val.dir)
 let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
 let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
 set termguicolors
-" İlk açılışta eklenti inmeden önce dracula yok
-silent! colorscheme dracula
+" Dracula'nın kod renkleri, Kekik'in zemini (~/.vim/colors/kekik.vim); ilk açılışta eklenti inmeden önce dracula yok
+silent! colorscheme kekik
 
 set number
 set cursorline

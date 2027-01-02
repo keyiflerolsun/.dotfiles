@@ -2,7 +2,7 @@
 """tmux bölmelerindeki Claude Code ve agy oturumları: durum, sekme işareti ve kayıttan sürdürme.
 
 Durumu ajanın kendisi söyler, ekran metni sürümle değiştiği için okunmaz: Claude her oturum için ~/.claude/sessions/<pid>.json yazar,
-agy `title` ayarıyla bölme başlığına "● agy", "! agy" ya da "○ agy" yazar.
+agy `title` ayarıyla bölme başlığına durum simgesiyle "agy" yazar (TITLES).
 
     agent_panes              bölme, durum (busy, idle, waiting) ve Claude oturumunun kimliği
     agent_panes mark         bölmelerin @agent_state seçeneğini yazar (.tmux.conf.local her çubuk yenilemesinde çağırır)
@@ -15,7 +15,8 @@ from pathlib import Path
 SESSIONS = Path.home() / ".claude/sessions"
 BYPASS   = "--dangerously-skip-permissions"
 FIELDS   = ("pane_id", "session_name", "window_index", "pane_index", "pane_current_command", "pane_title", "@agent_state")
-TITLES   = {"●" : "busy", "!" : "waiting", "○" : "idle"}
+# Çubuktaki simgelerle aynı: çark, zil, onay imi
+TITLES   = {"\uf013" : "busy", "\uf0f3" : "waiting", "\uf00c" : "idle"}
 
 
 def tmux(*args: str) -> str:

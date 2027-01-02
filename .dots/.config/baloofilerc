@@ -1,2 +1,5 @@
 [Basic Settings]
-Indexing-Enabled=false
+Indexing-Enabled=true
+
+[General]
+only basic indexing=true

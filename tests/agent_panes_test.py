@@ -60,11 +60,11 @@ class AgentPanes(unittest.TestCase):
         agy = self.home / "agy"
         shutil.copy(shutil.which("sleep"), agy)
         self.tmux("respawn-pane", "-k", "-t", self.panes[1], f"exec {agy} 60")
-        for mark, state in (("●", "busy"), ("!", "waiting"), ("○", "idle"), ("başka", "")):
+        for mark, state in (("\uf013", "busy"), ("\uf0f3", "waiting"), ("\uf00c", "idle"), ("başka", "")):
             self.tmux("select-pane", "-t", self.panes[1], "-T", f"{mark} agy")
             self.assertEqual(self.states(), ["", state])
 
-        self.tmux("select-pane", "-t", self.panes[0], "-T", "● agy")
+        self.tmux("select-pane", "-t", self.panes[0], "-T", "\uf013 agy")
         self.assertEqual(self.states(), ["", ""])
 
     def test_dead_and_half_written_sessions_are_skipped(self):

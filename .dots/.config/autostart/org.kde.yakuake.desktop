@@ -3,7 +3,8 @@ Categories=Qt;KDE;System;TerminalEmulator;
 Comment[tr_TR]=KDE Konsole teknolojisi üzerine kurulu, yukarıdan aşağı açılabilen bir uçbirim öykünücüsü
 Comment=A drop-down terminal emulator based on KDE Konsole technology.
 DBusActivatable=true
-Exec=yakuake
+# Qt 6.12 pencereyi son açıldığı ekranın boyuyla geri yüklüyor, öteki ekranda altı kesiliyordu (bugs.kde.org/528400)
+Exec=env QT_WAYLAND_DISABLED_INTERFACES=xdg_session_manager_v1 yakuake
 GenericName[tr_TR]=Yukarıdan Açılan Uçbirim
 GenericName=Drop-down Terminal
 Icon=yakuake

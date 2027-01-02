@@ -8,6 +8,12 @@
             "text": "\u001b\r"
         }
     },
+    // Ctrl+Space Yakuake'yi açar; öneri listesi Alt+Enter'da. Arama kutusu açıkken Alt+Enter onun kalır
+    {
+        "key": "alt+enter",
+        "command": "editor.action.triggerSuggest",
+        "when": "editorTextFocus && editorHasCompletionItemProvider && !editorReadonly && !suggestWidgetVisible && !findWidgetVisible"
+    },
   // NAVIGATION
   {
     "key": "ctrl+shift+a",

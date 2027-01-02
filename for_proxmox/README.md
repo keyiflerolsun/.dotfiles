@@ -11,7 +11,7 @@ yorumda.
 | `host/` | Node'a kurulan izleyiciler: `smart-iz`, `kesinti-izle`, `esitlik-iz`; disk büyütme zamanlayıcısı `ct-buyut` |
 | `router/` | Elektrik dönünce node'ları uyandıran router betiği |
 | `for_lxcs/` | CT'lerde kullanılan araçlar: Dockhand ajanı, Gitea mirror'ı, Immich panosu (kurulumu betiğin başında), Docker ve AdGuard raporu, Mongo güncellemesi; `systemd/` açılış sırası ekleri (Docker Tailscale DNS'ini, logrotate fail2ban'ı bekler) |
-| `mail/` | Posta sunucusu (Stalwart, Bulwark) compose'u, aktarıcının HAProxy ve CapRover dosyaları |
+| `mail/` | Posta sunucusunun (Stalwart, Bulwark) compose'u |
 | `tools/` | Bozuk karakter taraması (`karakter_tara.py`) |
 
 ## Ne yapmak istiyorsan
@@ -64,7 +64,7 @@ Node'a `Sunucu.sh` koşulmaz (Docker, fail2ban ve yeniden başlatma içerir). Ya
 güncellemeleri `Esitle.sh` yazar.
 
 ```bash
-apt install -y zsh git curl vim tmux fzf fd-find zoxide bat ripgrep jq fastfetch micro clangd python3-venv ruby-dev build-essential iperf3
+apt install -y zsh git curl vim tmux fzf fd-find zoxide bat ripgrep jq fastfetch micro clangd python3-venv ruby-dev build-essential git-delta iperf3
 curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/Kabuk.sh | bash
 mkdir -p ~/.local/bin && ln -sf /usr/bin/fdfind ~/.local/bin/fd && gem install --no-document colorls && chsh -s "$(which zsh)"
 curl -fsSL https://raw.githubusercontent.com/keyiflerolsun/.dotfiles/master/for_proxmox/host/zshenv -o /root/.zshenv   # Tailscale SSH'ta boş kalan LANG
@@ -121,7 +121,6 @@ sudo env HAWSER_TOKEN="$(cat ~/.hawser_token)" bash for_proxmox/for_lxcs/hawser.
 ## 7. GitHub → Gitea mirror'ı (`for_lxcs/hub2tea.py`)
 
 GitHub'daki depolar Gitea'da pull mirror olarak durur; betik günde bir yeni depoyu ekler ve mirror'ların token'ını eşitler.
-`GITEA_FIRST_REPOS` ile belirtilen depolar Gitea-first olarak tutulur: GitHub'a tek yönlü push mirror kurulur, pull mirror yapılmaz.
 Ayar `/root/hub2tea.env` (600); anahtarlar betiğin başında.
 
 ```bash

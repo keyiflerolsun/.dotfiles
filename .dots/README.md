@@ -12,7 +12,7 @@ Deponun durduğu makinede dosyalar kopya yerine bağ olabilir (`ln -s`): o zaman
 
 | Konu | Nasıl |
 |---|---|
-| Renk | Kekik (koyu gri, mavi): tmux çubuğu, fzf listeleri; Dracula: Vim, VS Code. tmux içinde 24 bit renk |
+| Renk | Kekik (koyu gri, mavi): tmux çubuğu, zsh istemi, fzf listeleri, git farkı, Konsole ve Termux paleti, mpv, Vim ile VS Code'un zemini; kod renkleri Dracula. tmux içinde 24 bit renk |
 | Yazı tipi | JetBrainsMono Nerd Font (`.local/share/fonts`): tmux çubuğunun, Vim ağacının ve zsh isteminin simgeleri |
 | Pano | Vim'de `y` ile kopyalanan OSC 52 ile tmux'tan terminalin panosuna gider; ssh'taki sunucuda da aynı |
 | Fare | tmux'ta da Vim'de de açık: tıkla, sürükleyip seç, tekerle kaydır, bölme kenarını çek |
@@ -23,7 +23,8 @@ Deponun durduğu makinede dosyalar kopya yerine bağ olabilir (`ln -s`): o zaman
 
 ## zsh (`.zshrc`)
 
-Oh-My-Zsh, tema agnoster. Eklentiler: fzf, fzf-tab, zoxide, zsh-autosuggestions, zsh-syntax-highlighting, sudo, extract,
+Oh-My-Zsh, istem `.config/zsh/kekik.zsh`: kullanıcı, cihaz (root kırmızı, uzaktaki cihaz dolu mavi), dizin, dal ve değişen dosya sayısı; hata
+kodu, arka plan işi ve sanal ortam yalnız varsa. Eklentiler: fzf, fzf-tab, zoxide, zsh-autosuggestions, zsh-syntax-highlighting, sudo, extract,
 fancy-ctrl-z, docker, uv, web-search, command-not-found, colored-man-pages. Geçmiş 100.000 satır.
 
 | Tuş / komut | İş |
@@ -45,7 +46,7 @@ Makineye özgü ayarlar (alias'lar, sınırlar) `~/.zshrc.local`'da; ortak `.zsh
 
 [Oh my tmux!](https://github.com/gpakosz/.tmux) üstüne yalnız farklar `.tmux.conf.local`'da. Çubuk: solda oturum, ortada
 pencereler, sağda dizin, makine, işlemci, bellek, disk, pil ve saat; dar ekranda kendiliğinden kısalır. Pencere adında her Claude ve agy
-bölmesi için bir işaret durur: yeşil `●` çalışıyor, sarı `●` boşta, kırmızı `!` onayını bekliyor (ya da zil çaldı).
+bölmesi için bir işaret durur: yeşil çark çalışıyor, sarı onay imi hazır, kırmızı zil onayını bekliyor (ya da bölmede zil çaldı).
 
 | Tuş (`Ctrl-b` sonra) | İş |
 |---|---|
@@ -77,16 +78,16 @@ Boşlukla açılan menü, bulanık dosya ve metin araması, büyüyen seçim, do
 | `.config/kdeglobals`, `kwinrc`, `kglobalshortcutsrc`, `kcminputrc`, `plasma-…appletsrc`, `plasmashellrc` | KDE Plasma: tema, pencere yöneticisi, kısayollar, imleç ve klavye, panel ve panel görünümü |
 | `.config/kdedefaults`, `plasmarc`, `ksplashrc`, `Kvantum/Kekik`, `.local/share/{aurorae/themes,color-schemes}/Kekik*` | Kekik teması (WhiteSur-dark tabanlı, GPL-3.0): Genel Tema varsayılanları, pencere dekorasyonu, renk, saydam Kvantum |
 | `.config/konsolerc`, `yakuakerc`, `dolphinrc`, `kiorc`, `.local/share/{konsole,yakuake/skins/Kekik}` | terminal (Kekik renk şeması), açılır terminal (Kekik görünümü), dosya yöneticisi (silme ve çöp onayları) |
-| `battery-eta.sh`, `check-ram.sh` | `batarya` ve `ram` alias'larının betikleri (yalnız `CachyKDE.sh`) |
+| `.config/ksmserverrc`, `spectaclerc` | oturum boş açılır; ekran görüntüsünde işaretleme renkleri |
 | `.config/krunnerrc`, `autostart/org.kde.yakuake.desktop` | arama çubuğu ortada, Yakuake oturumla açılır |
-| `.config/powerdevilrc`, `klipperrc`, `baloofilerc` | kapak ve güç düğmesi, pano geçmişi, dosya dizini kapalı (yalnız `CachyKDE.sh`) |
+| `.config/powerdevilrc`, `klipperrc`, `baloofilerc` | kapak ve güç düğmesi, pano geçmişi, dosya dizini yalnız dosya adlarıyla (yalnız `CachyKDE.sh`) |
 | `.config/Code/User` | VS Code ayarları ve kısayolları |
 | `.config/mpv`, `easyeffects`, `fontconfig` | oynatıcı (uosc arayüzü), ses düzeltme, renkli emoji önceliği |
 | `.config/espanso` | metin genişletme (kişisel eşleme dosyaları depoya girmez) |
 | `.local/share/plasma`, `wallpapers/Kekik`, `icons/hicolor`, `.config/kscreenlockerrc` | Kekik Plasma stili, Genel Teması (açılış ve çıkış ekranı), duvar kâğıdı, kilit ekranı, başlatıcı simgesi; panel eklentileri |
 | `.themes/Kekik` | Kekik GTK teması (WhiteSur-Dark tabanlı, MIT): GTK 3 ve 4 uygulamaları |
 | `.gdbinit` | GDB dashboard |
-| `.local/bin` | `colorgrind` (renkli valgrind), `agent_panes` (tmux'taki Claude ve agy oturumlarının durumu; çubuktaki işaret ve kayıttan sürdürme), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
-| `.local/lib/KekikStil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
+| `.local/bin` | `batarya` (pil durumu ve kalan süre), `ram` (bellek modülleri ve kullanım), `colorgrind` (renkli valgrind), `agent_panes` (tmux'taki Claude ve agy oturumlarının durumu; çubuktaki işaret ve kayıttan sürdürme), `tailnet-ssh-denetim` (tailnet'teki cihazlarda SSH giriş denetimi, salt okunur), `tailnet-ssh-sikilastir` (dış sunucuda SSH'ı yalnız Tailscale'e kapatır), `acilis_izi` (cihaz sen yokken açılmış mı: açılış/kapanış çizelgesi, girişler, /boot parmak izi; salt okunur) |
+| `.local/lib/KekikStil.sh` | Depodaki bütün Bash betiklerinin terminal çıktısı: renkler, başlık, durum satırı, tablo, kurulum adımları (`kurulum`, `adim`, `paket_kur`, `uyar`, `bitti`), Makefile yardımı (`hedefler`). Yeni betik kendi rengini tanımlamaz, bunu `source` eder |
 
-`etc/` makineye özgüdür (NetworkManager, tlp), betikler kopyalamaz.
+`etc/` makineye özgüdür; `CachyKDE.sh` yalnız `tlp.conf`u, yalnız ThinkPad T14 Gen 5'te kopyalar.

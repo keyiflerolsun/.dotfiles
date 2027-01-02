@@ -13,9 +13,11 @@ if [[ -n ${FORCE_COLOR:-} || -t 1 && -z ${NO_COLOR:-} ]]; then
     KOYU=$'\e[38;2;36;36;36m'
     ZEMIN_MAVI=$'\e[48;2;120;170;230m' ZEMIN_YESIL=$'\e[48;2;80;250;123m' ZEMIN_KIRMIZI=$'\e[48;2;255;85;85m'
     SOL=$'\uE0B6' SAG=$'\uE0B4'
+    IYI=$'\uf00c' KOTU=$'\uf00d' UYARI=$'\uf071' BILGI=$'\uf05a' SONUK=$'\uf10c'
 else
     SIFIR='' KALIN='' MAVI='' YESIL='' KIRMIZI='' SARI='' MOR='' GRI='' SOLUK='' KOYU=''
     ZEMIN_MAVI='' ZEMIN_YESIL='' ZEMIN_KIRMIZI='' SOL='[' SAG=']'
+    IYI=● KOTU=● UYARI=● BILGI=● SONUK=●
 fi
 KARELER=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
 ETIKET=14 # etiket sütununun genişliği; uzun adlı liste kendi betiğinde büyütür
@@ -56,17 +58,17 @@ hedefler() {
 # iyi | kotu | uyari | bilgi | sonuk <etiket> <değer>; dolgu elle: printf'in %-14s'i Türkçe harfte bayt sayar
 _satir() {
     local bosluk=$((ETIKET > ${#2} ? ETIKET - ${#2} : 0))
-    printf '    %s●%s %s%*s %s%s%s\n' "$1" "$SIFIR" "$2" "$bosluk" '' "$GRI" "$3" "$SIFIR"
+    printf '    %s%s%s %s%*s %s%s%s\n' "$1" "$4" "$SIFIR" "$2" "$bosluk" '' "$GRI" "$3" "$SIFIR"
 }
-iyi() { _satir "$YESIL" "$1" "${2:-}"; }
-kotu() { _satir "$KIRMIZI" "$1" "${2:-}"; }
-uyari() { _satir "$SARI" "$1" "${2:-}"; }
-bilgi() { _satir "$MAVI" "$1" "${2:-}"; }
-sonuk() { _satir "$SOLUK" "$1" "${2:-}"; }
+iyi() { _satir "$YESIL" "$1" "${2:-}" "$IYI"; }
+kotu() { _satir "$KIRMIZI" "$1" "${2:-}" "$KOTU"; }
+uyari() { _satir "$SARI" "$1" "${2:-}" "$UYARI"; }
+bilgi() { _satir "$MAVI" "$1" "${2:-}" "$BILGI"; }
+sonuk() { _satir "$SOLUK" "$1" "${2:-}" "$SONUK"; }
 
 # servis_kapsulu <birim>: aktif yeşil, değilse kırmızı
 servis_kapsulu() {
-    if systemctl is-active --quiet "$1"; then kapsul "$YESIL" "$ZEMIN_YESIL" "● aktif"; else kapsul "$KIRMIZI" "$ZEMIN_KIRMIZI" "○ pasif"; fi
+    if systemctl is-active --quiet "$1"; then kapsul "$YESIL" "$ZEMIN_YESIL" "$IYI aktif"; else kapsul "$KIRMIZI" "$ZEMIN_KIRMIZI" "$KOTU pasif"; fi
 }
 
 # ? Tablo -----------------------------------------------------------------------
@@ -118,8 +120,8 @@ cubuk() {
 # kurulum <ad> <alt metin> <adım sayısı>
 kurulum() {
     _TOPLAM=$3 _SIRA=0 _BASLANGIC=$SECONDS _GUNLUK='' _ADIM='' _DONEN='' _SUDO='' _UST=0
-    # * Uçlar düz: yeni makinede Nerd Font henüz kurulu değildir
-    [[ -n $MAVI ]] && SOL='' SAG=''
+    # * Uçlar ve işaretler düz: yeni makinede Nerd Font henüz kurulu değildir
+    [[ -n $MAVI ]] && SOL='' SAG='' IYI=● KOTU=● UYARI=● BILGI=● SONUK=●
     baslik "$1" "kurulum · $2"
     printf '\n'
     # * Uyarılar dosyada: alt kabukta ve çağrılan kurulumda verilen de sondaki özete girer
@@ -168,9 +170,9 @@ adim() {
         "$@" < /dev/null >> "$_GUNLUK" 2>&1
         _dur
         if (($(wc -l < "$KEKIK_UYARILAR") > once)); then
-            _adim_satiri "$SARI" ●
+            _adim_satiri "$SARI" "$UYARI"
         else
-            _adim_satiri "$YESIL" ●
+            _adim_satiri "$YESIL" "$IYI"
         fi
         printf '\n'
     fi
@@ -181,6 +183,19 @@ adim() {
 uyar() {
     printf 'UYARI: %s\n' "$1"
     printf '%s\n' "$1" >> "$KEKIK_UYARILAR"
+}
+
+# paket_kur <kurucu> [argüman]... -- <paket>...: toplu kurulum düşerse paketler tek tek denenir; kurulamayan uyarı olur, kalanı kurulur
+paket_kur() {
+    local kurucu=() paket
+    while [[ $1 != -- ]]; do
+        kurucu+=("$1"); shift
+    done
+    shift
+    "${kurucu[@]}" "$@" && return
+    for paket in "$@"; do
+        "${kurucu[@]}" "$paket" || uyar "kurulamadı: $paket"
+    done
 }
 
 # bitti: süre, uyarılar ve günlüğün yeri
@@ -239,7 +254,7 @@ _cikis() {
         exec >&"$_EKRAN" 2>&1
         _dur
         if ((kod)) && [[ -n $_ADIM ]]; then
-            _adim_satiri "$KIRMIZI" ●
+            _adim_satiri "$KIRMIZI" "$KOTU"
             printf '\n\n'
             sed "1,/^=== $_SIRA\//d" "$_GUNLUK" | tail -n 20 | while IFS= read -r s; do printf '    %s%s%s\n' "$SOLUK" "$s" "$SIFIR"; done
             printf '\n'

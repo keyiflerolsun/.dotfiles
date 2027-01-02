@@ -9,8 +9,8 @@
         stop-color:#eff0f1;
       }
       .ColorScheme-Highlight {
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }
       .ColorScheme-ViewText {
         color:#31363b;
@@ -25,8 +25,8 @@
         stop-color:#a1b7db;
       }
       .ColorScheme-ViewFocus{
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }
       .ColorScheme-ButtonText {
         color:#31363b;
@@ -41,8 +41,8 @@
         stop-color:#a1b7db;
       }
       .ColorScheme-ButtonFocus{
-        color:#6288c4;
-        stop-color:#6288c4;
+        color:#345d92;
+        stop-color:#345d92;
       }</style>
   <linearGradient id="ay" x1="18" x2="32" y1="38.362" y2="38.362" gradientUnits="userSpaceOnUse" xlink:href="#hightlight"/>
   <linearGradient id="hightlight" osb:paint="solid">
@@ -50,8 +50,8 @@
   </linearGradient>
   <linearGradient id="be" x1="24" x2="24" y1="45.362" y2="32.253" gradientTransform="matrix(1 0 0 .99168 0 .3776)" gradientUnits="userSpaceOnUse" xlink:href="#dark_checked_bg"/>
   <linearGradient id="dark_checked_bg" osb:paint="gradient">
-   <stop stop-color="#436db1" offset="0"/>
-   <stop stop-color="#5e84c2" offset="1"/>
+   <stop stop-color="#345d92" offset="0"/>
+   <stop stop-color="#345d92" offset="1"/>
   </linearGradient>
   <linearGradient id="av" x1="51.611" x2="80.996" y1="141.02" y2="141.02" gradientTransform="matrix(.47644 0 0 .48411 -23.59 -60.272)" gradientUnits="userSpaceOnUse" xlink:href="#hightlight"/>
   <linearGradient id="bg" x1="51.611" x2="80.996" y1="141.02" y2="141.02" gradientTransform="matrix(.47644 0 0 .44953 -23.59 -54.895)" gradientUnits="userSpaceOnUse" xlink:href="#dark_checked_bg"/>
